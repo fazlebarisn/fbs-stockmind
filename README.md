@@ -1,6 +1,6 @@
 # FBS StockMind — AI Inventory Forecasting & Customer Replenishment for WooCommerce
 
-**Version:** 1.3.0  
+**Version:** 1.4.0  
 **Author:** [Fazle Bari — FBS Fusion](https://fbsfusion.com/)  
 **WordPress.org:** [https://wordpress.org/plugins/fbs-stockmind/](https://wordpress.org/plugins/fbs-stockmind/)  
 **Pro Edition:** [https://fbsfusion.com/plugins/#fbs-stockmind](https://fbsfusion.com/plugins/#fbs-stockmind)  

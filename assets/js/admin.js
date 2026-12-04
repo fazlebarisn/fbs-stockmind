@@ -865,3 +865,33 @@
     window.fbsStockMind.showToast = FBSStockMindAdmin.showToast;
 
 })(jQuery);
+
+/**
+ * 1.4.0: "Send a test digest" button on Settings → Inventory Alerts.
+ */
+(function($) {
+    'use strict';
+
+    $(document).on('click', '#fbs-send-test-digest', function(e) {
+        e.preventDefault();
+        const $btn = $(this);
+        const $result = $btn.siblings('.fbs-digest-test-result');
+        const cfg = window.fbsStockMind || {};
+
+        $btn.prop('disabled', true);
+        $result.removeClass('is-success is-error').text((cfg.strings && cfg.strings.loading) || 'Loading...');
+
+        $.post(cfg.ajaxUrl, {
+            action: 'fbs_stockmind_ajax',
+            action_type: 'send_test_digest',
+            nonce: cfg.nonce
+        }).done(function(response) {
+            const ok = response && response.success;
+            $result.addClass(ok ? 'is-success' : 'is-error').text(response && response.data ? response.data : ((cfg.strings && cfg.strings.error) || 'Error'));
+        }).fail(function() {
+            $result.addClass('is-error').text((cfg.strings && cfg.strings.error) || 'Error');
+        }).always(function() {
+            $btn.prop('disabled', false);
+        });
+    });
+})(jQuery);

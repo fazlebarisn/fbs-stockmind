@@ -84,12 +84,25 @@ class Dashboard
         
         // Get products with low stock
         $low_stock_products = $this->get_low_stock_products_count();
+
+        // 1.4.0: inventory value, dead stock & waitlist demand
+        $insights = \FBS_StockMind\Inc\Features\Inventory_Insights::get_instance();
+        $summary  = $insights->get_summary();
         
         return [
             'products_needing_attention' => (int) $products_needing_attention,
             'active_reminders' => (int) $active_reminders,
             'total_suppliers' => (int) $total_suppliers,
             'low_stock_products' => (int) $low_stock_products,
+            'inventory_value' => (float) $summary['value'],
+            'inventory_units' => (float) $summary['units'],
+            'inventory_skus' => (int) $summary['skus'],
+            'dead_stock_value' => (float) $summary['dead_value'],
+            'dead_stock_count' => (int) $summary['dead_count'],
+            'overstock_value' => (float) $summary['over_value'],
+            'overstock_count' => (int) $summary['over_count'],
+            'waitlist_waiting' => \FBS_StockMind\Inc\Features\Waitlist::get_instance()->get_total_waiting(),
+            'velocity_series' => $insights->get_velocity_series(30),
         ];
     }
 
@@ -210,23 +223,29 @@ class Dashboard
      */
     private function get_low_stock_products_count()
     {
-        $products = wc_get_products([
-            'limit' => -1,
-            'status' => 'publish',
-            'stock_status' => 'instock',
-            'return' => 'ids',
-            // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Necessary for low stock count, meta_query is required for stock filtering
-            'meta_query' => [
-                [
-                    'key' => '_stock',
-                    'value' => 10, // Consider low stock if less than 10
-                    'compare' => '<=',
-                    'type' => 'NUMERIC',
-                ],
-            ],
-        ]);
-        
-        return count($products);
+        global $wpdb;
+
+        // Respect WooCommerce's "Low stock threshold" (store-wide) and per-product overrides.
+        $global_threshold = absint(get_option('woocommerce_notify_low_stock_amount', 2));
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Aggregate low-stock count honoring per-product thresholds; no WP API exposes this
+        $count = $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(DISTINCT IF(p.post_type = 'product_variation', p.post_parent, p.ID))
+             FROM {$wpdb->posts} p
+             INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_manage_stock' AND m.meta_value = 'yes'
+             INNER JOIN {$wpdb->postmeta} s ON s.post_id = p.ID AND s.meta_key = '_stock'
+             LEFT JOIN {$wpdb->postmeta} l ON l.post_id = p.ID AND l.meta_key = '_low_stock_amount'
+             LEFT JOIN {$wpdb->postmeta} pl ON pl.post_id = p.post_parent AND p.post_parent > 0 AND pl.meta_key = '_low_stock_amount'
+             LEFT JOIN {$wpdb->posts} pp ON pp.ID = p.post_parent
+             WHERE ((p.post_type = 'product' AND p.post_status = 'publish')
+                 OR (p.post_type = 'product_variation' AND p.post_status = 'publish' AND pp.post_status = 'publish'))
+               AND CAST(s.meta_value AS DECIMAL(20,4)) > 0
+               AND CAST(s.meta_value AS DECIMAL(20,4)) <= CAST(COALESCE(NULLIF(l.meta_value, ''), NULLIF(pl.meta_value, ''), %d) AS DECIMAL(20,4))",
+            $global_threshold
+        ));
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+
+        return (int) $count;
     }
 
     /**

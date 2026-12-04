@@ -2643,3 +2643,138 @@
     font-weight: 600;
     color: #581c87;
 }
+
+/* ==========================================================================
+   1.4.0: Inventory Health, Waitlist, KPI cards, cover badges
+   ========================================================================== */
+.fbs-stat-card .fbs-stat-content {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.fbs-stat-number .woocommerce-Price-amount {
+    font-size: inherit;
+    font-weight: inherit;
+}
+
+.fbs-stat-number--money {
+    font-size: 26px;
+}
+
+.fbs-health-card {
+    margin-bottom: 30px;
+}
+
+.fbs-health-card .fbs-card-content > .description {
+    margin: 0 0 14px;
+}
+
+.fbs-health-table th.num,
+.fbs-health-table td.num {
+    text-align: right;
+}
+
+.fbs-health-table td {
+    vertical-align: middle;
+}
+
+.fbs-cover-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.fbs-cover-red {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.fbs-cover-amber {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.fbs-cover-green {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.fbs-cover-none {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.fbs-velocity-strip {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 36px;
+    margin-top: 10px;
+}
+
+.fbs-velocity-bar {
+    flex: 1 1 0;
+    min-width: 2px;
+    background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+    border-radius: 2px 2px 0 0;
+}
+
+.fbs-velocity-bar.is-empty {
+    background: #e2e8f0;
+}
+
+.fbs-health-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+}
+
+.fbs-health-summary__item {
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+.fbs-health-summary__value {
+    display: block;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.fbs-health-summary__label {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    color: #64748b;
+}
+
+.fbs-digest-test-result {
+    margin-left: 10px;
+    font-weight: 600;
+}
+
+.fbs-digest-test-result.is-success {
+    color: #047857;
+}
+
+.fbs-digest-test-result.is-error {
+    color: #b91c1c;
+}
+
+a.fbs-health-summary__item {
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+a.fbs-health-summary__item:hover,
+a.fbs-health-summary__item:focus {
+    border-color: #0284c7;
+    box-shadow: 0 2px 10px rgba(2, 132, 199, 0.12);
+}

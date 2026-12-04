@@ -63,6 +63,22 @@ defined('ABSPATH') or die('Nice Try!');
                 <p class="fbs-stat-label"><?php esc_html_e('Low Stock Products', 'fbs-stockmind'); ?></p>
             </div>
         </div>
+
+        <div class="fbs-stat-card fbs-stat-success">
+            <div class="fbs-stat-icon">💰</div>
+            <div class="fbs-stat-content">
+                <h3 class="fbs-stat-number fbs-stat-number--money"><?php echo wp_kses_post(wc_price($stats['inventory_value'])); ?></h3>
+                <p class="fbs-stat-label">
+                    <?php
+                    printf(
+                        /* translators: %s: units in stock */
+                        esc_html__('Inventory Value · %s units', 'fbs-stockmind'),
+                        esc_html(number_format_i18n($stats['inventory_units']))
+                    );
+                    ?>
+                </p>
+            </div>
+        </div>
     </div>
 
     <!-- Main Content Grid -->
@@ -198,6 +214,56 @@ defined('ABSPATH') or die('Nice Try!');
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inventory Health (1.4.0) -->
+    <div class="fbs-dashboard-card fbs-health-card">
+        <div class="fbs-card-header">
+            <h2 class="fbs-card-title">
+                <span class="fbs-card-icon">🩺</span>
+                <?php esc_html_e('Inventory Health', 'fbs-stockmind'); ?>
+            </h2>
+            <a href="<?php echo esc_url(admin_url('admin.php?page=fbs-stockmind-inventory-health')); ?>" class="fbs-card-link">
+                <?php esc_html_e('View Details', 'fbs-stockmind'); ?>
+            </a>
+        </div>
+        <div class="fbs-card-content">
+            <div class="fbs-health-summary">
+                <a class="fbs-health-summary__item" href="<?php echo esc_url(admin_url('admin.php?page=fbs-stockmind-inventory-health')); ?>">
+                    <span class="fbs-health-summary__value"><?php echo wp_kses_post(wc_price($stats['dead_stock_value'])); ?></span>
+                    <span class="fbs-health-summary__label">
+                        <?php
+                        printf(
+                            /* translators: %s: number of products */
+                            esc_html(_n('Dead stock · %s product', 'Dead stock · %s products', $stats['dead_stock_count'], 'fbs-stockmind')),
+                            esc_html(number_format_i18n($stats['dead_stock_count']))
+                        );
+                        ?>
+                    </span>
+                </a>
+                <a class="fbs-health-summary__item" href="<?php echo esc_url(admin_url('admin.php?page=fbs-stockmind-inventory-health')); ?>">
+                    <span class="fbs-health-summary__value"><?php echo wp_kses_post(wc_price($stats['overstock_value'])); ?></span>
+                    <span class="fbs-health-summary__label">
+                        <?php
+                        printf(
+                            /* translators: %s: number of products */
+                            esc_html(_n('Overstock · %s product', 'Overstock · %s products', $stats['overstock_count'], 'fbs-stockmind')),
+                            esc_html(number_format_i18n($stats['overstock_count']))
+                        );
+                        ?>
+                    </span>
+                </a>
+                <a class="fbs-health-summary__item" href="<?php echo esc_url(admin_url('admin.php?page=fbs-stockmind-waitlist')); ?>">
+                    <span class="fbs-health-summary__value">🔔 <?php echo esc_html(number_format_i18n($stats['waitlist_waiting'])); ?></span>
+                    <span class="fbs-health-summary__label"><?php esc_html_e('Shoppers waiting for restock', 'fbs-stockmind'); ?></span>
+                </a>
+                <div class="fbs-health-summary__item">
+                    <span class="fbs-health-summary__value"><?php echo esc_html(number_format_i18n(array_sum($stats['velocity_series']))); ?></span>
+                    <span class="fbs-health-summary__label"><?php esc_html_e('Units sold, last 30 days', 'fbs-stockmind'); ?></span>
+                    <?php echo wp_kses_post(\FBS_StockMind\Inc\Features\Inventory_Insights::get_instance()->render_velocity_strip($stats['velocity_series'])); ?>
+                </div>
             </div>
         </div>
     </div>

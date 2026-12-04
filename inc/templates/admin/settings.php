@@ -44,6 +44,10 @@ defined('ABSPATH') or die('Nice Try!');
                     <span class="fbs-tab-icon">✉️</span>
                     <?php esc_html_e('Email', 'fbs-stockmind'); ?>
                 </button>
+                <button type="button" class="fbs-tab-button" data-tab="alerts">
+                    <span class="fbs-tab-icon">🔔</span>
+                    <?php esc_html_e('Inventory Alerts', 'fbs-stockmind'); ?>
+                </button>
                 <button type="button" class="fbs-tab-button" data-tab="ai">
                     <span class="fbs-tab-icon">🤖</span>
                     <?php esc_html_e('AI Assistant', 'fbs-stockmind'); ?>
@@ -343,6 +347,77 @@ defined('ABSPATH') or die('Nice Try!');
                         <p class="fbs-info-text">
                             <?php esc_html_e('Email templates can be customized by editing the files in the templates/email directory.', 'fbs-stockmind'); ?>
                         </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Inventory Alerts Tab (1.4.0) -->
+            <div class="fbs-tab-content" id="alerts-tab">
+                <div class="fbs-settings-section">
+                    <h2 class="fbs-section-title"><?php esc_html_e('Back-in-Stock Waitlist', 'fbs-stockmind'); ?></h2>
+
+                    <div class="fbs-form-group">
+                        <label class="fbs-form-label">
+                            <input type="checkbox" name="enable_waitlist" value="1" <?php checked($settings['enable_waitlist']); ?> class="fbs-form-checkbox" />
+                            <?php esc_html_e('Show a "Notify me when available" form on out-of-stock products', 'fbs-stockmind'); ?>
+                        </label>
+                        <p class="fbs-form-description">
+                            <?php esc_html_e('Shoppers (guests too) leave their email. When stock comes back, StockMind emails them automatically. Works with simple and variable products. Shortcode: [fbs_stockmind_waitlist product_id="123"]', 'fbs-stockmind'); ?>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="fbs-settings-section">
+                    <h2 class="fbs-section-title"><?php esc_html_e('Stockout Email Digest', 'fbs-stockmind'); ?></h2>
+
+                    <div class="fbs-form-group">
+                        <label class="fbs-form-label">
+                            <input type="checkbox" name="enable_admin_digest" value="1" <?php checked($settings['enable_admin_digest']); ?> class="fbs-form-checkbox" />
+                            <?php esc_html_e('Email me a list of products I need to reorder', 'fbs-stockmind'); ?>
+                        </label>
+                        <p class="fbs-form-description">
+                            <?php esc_html_e('Lists every product that will run out before your supplier can restock it, with a "Reorder by" date. It also includes waitlist demand and dead stock.', 'fbs-stockmind'); ?>
+                        </p>
+                    </div>
+
+                    <div class="fbs-form-group">
+                        <label for="admin_digest_frequency" class="fbs-form-label"><?php esc_html_e('How often', 'fbs-stockmind'); ?></label>
+                        <select id="admin_digest_frequency" name="admin_digest_frequency" class="fbs-form-select">
+                            <option value="daily" <?php selected($settings['admin_digest_frequency'], 'daily'); ?>><?php esc_html_e('Daily', 'fbs-stockmind'); ?></option>
+                            <option value="weekly" <?php selected($settings['admin_digest_frequency'], 'weekly'); ?>><?php esc_html_e('Weekly', 'fbs-stockmind'); ?></option>
+                        </select>
+                    </div>
+
+                    <div class="fbs-form-group">
+                        <label for="admin_digest_email" class="fbs-form-label"><?php esc_html_e('Send to', 'fbs-stockmind'); ?></label>
+                        <input type="text" id="admin_digest_email" name="admin_digest_email" value="<?php echo esc_attr($settings['admin_digest_email']); ?>" placeholder="<?php echo esc_attr(get_option('admin_email')); ?>" class="fbs-form-input" />
+                        <p class="fbs-form-description">
+                            <?php esc_html_e('Leave empty to use the site admin email. Separate multiple addresses with commas.', 'fbs-stockmind'); ?>
+                        </p>
+                    </div>
+
+                    <div class="fbs-form-group">
+                        <button type="button" class="fbs-btn fbs-btn-secondary" id="fbs-send-test-digest">
+                            <span class="fbs-btn-icon">✉️</span>
+                            <?php esc_html_e('Send a test digest now', 'fbs-stockmind'); ?>
+                        </button>
+                        <span class="fbs-digest-test-result" role="status" aria-live="polite"></span>
+                    </div>
+                </div>
+
+                <div class="fbs-settings-section">
+                    <h2 class="fbs-section-title"><?php esc_html_e('Dead Stock & Overstock', 'fbs-stockmind'); ?></h2>
+
+                    <div class="fbs-form-group">
+                        <label for="dead_stock_days" class="fbs-form-label"><?php esc_html_e('Dead stock after (days without a sale)', 'fbs-stockmind'); ?></label>
+                        <input type="number" id="dead_stock_days" name="dead_stock_days" value="<?php echo esc_attr($settings['dead_stock_days']); ?>" min="14" max="730" class="fbs-form-input" />
+                        <p class="fbs-form-description"><?php esc_html_e('Products with stock on hand but no sales for this many days are flagged as dead stock. Common choices: 60 or 90.', 'fbs-stockmind'); ?></p>
+                    </div>
+
+                    <div class="fbs-form-group">
+                        <label for="overstock_days" class="fbs-form-label"><?php esc_html_e('Overstock above (days of cover)', 'fbs-stockmind'); ?></label>
+                        <input type="number" id="overstock_days" name="overstock_days" value="<?php echo esc_attr($settings['overstock_days']); ?>" min="30" max="1095" class="fbs-form-input" />
+                        <p class="fbs-form-description"><?php esc_html_e('Products that would take longer than this to sell at the current pace are flagged as overstock.', 'fbs-stockmind'); ?></p>
                     </div>
                 </div>
             </div>

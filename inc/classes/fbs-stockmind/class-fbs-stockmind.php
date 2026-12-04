@@ -93,6 +93,10 @@ class FBS_StockMind
             FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-data-migrator.php',
             FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-ai-tools.php',
             FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-ai-assistant.php',
+            FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-inventory-insights.php',
+            FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-waitlist.php',
+            FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-admin-digest.php',
+            FBS_STOCKMIND_DIR_PATH . '/inc/classes/admin/class-product-columns.php',
             FBS_STOCKMIND_DIR_PATH . '/inc/classes/ajax/class-ajax-handler.php',
         ];
         
@@ -118,6 +122,13 @@ class FBS_StockMind
         Features\Data_Migrator::get_instance();
         Features\AI_Tools::get_instance();
         Features\AI_Assistant::get_instance();
+        Features\Inventory_Insights::get_instance();
+        Features\Waitlist::get_instance();
+        Features\Admin_Digest::get_instance();
+
+        if (is_admin()) {
+            Admin\Product_Columns::get_instance();
+        }
         
         // Load AJAX handlers
         Ajax\Ajax_Handler::get_instance();
@@ -213,6 +224,12 @@ class FBS_StockMind
                 break;
             case 'save_settings':
                 Admin\Settings::get_instance()->handle_save_settings();
+                break;
+            case 'join_waitlist':
+                Features\Waitlist::get_instance()->handle_join();
+                break;
+            case 'send_test_digest':
+                Features\Admin_Digest::get_instance()->handle_send_test();
                 break;
             default:
                 wp_send_json_error(__('Invalid action.', 'fbs-stockmind'));

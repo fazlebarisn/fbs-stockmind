@@ -155,6 +155,26 @@ class Menu
             [$this, 'render_reminders_page']
         );
 
+        // Back-in-stock waitlist submenu (1.4.0)
+        add_submenu_page(
+            'fbs-stockmind',
+            __('Back-in-Stock Waitlist', 'fbs-stockmind'),
+            __('Waitlist', 'fbs-stockmind'),
+            'manage_woocommerce',
+            'fbs-stockmind-waitlist',
+            [\FBS_StockMind\Inc\Features\Waitlist::get_instance(), 'render_admin_page']
+        );
+
+        // Inventory health (dead stock & overstock) submenu (1.4.0)
+        add_submenu_page(
+            'fbs-stockmind',
+            __('Inventory Health', 'fbs-stockmind'),
+            __('Inventory Health', 'fbs-stockmind'),
+            'manage_woocommerce',
+            'fbs-stockmind-inventory-health',
+            [\FBS_StockMind\Inc\Features\Inventory_Insights::get_instance(), 'render_admin_page']
+        );
+
         // Settings submenu
         add_submenu_page(
             'fbs-stockmind',

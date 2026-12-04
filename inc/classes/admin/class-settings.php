@@ -127,6 +127,70 @@ class Settings
             'sanitize_callback' => 'sanitize_text_field',
             'default' => 'analytical',
         ]);
+
+        // Inventory alerts (1.4.0)
+        register_setting('fbs_stockmind_settings', 'fbs_stockmind_enable_waitlist', [
+            'type' => 'boolean',
+            'sanitize_callback' => [$this, 'sanitize_boolean'],
+            'default' => true,
+        ]);
+        register_setting('fbs_stockmind_settings', 'fbs_stockmind_enable_admin_digest', [
+            'type' => 'boolean',
+            'sanitize_callback' => [$this, 'sanitize_boolean'],
+            'default' => true,
+        ]);
+        register_setting('fbs_stockmind_settings', 'fbs_stockmind_admin_digest_frequency', [
+            'type' => 'string',
+            'sanitize_callback' => [$this, 'sanitize_frequency'],
+            'default' => 'weekly',
+        ]);
+        register_setting('fbs_stockmind_settings', 'fbs_stockmind_admin_digest_email', [
+            'type' => 'string',
+            'sanitize_callback' => [$this, 'sanitize_email_list'],
+            'default' => '',
+        ]);
+        register_setting('fbs_stockmind_settings', 'fbs_stockmind_dead_stock_days', [
+            'type' => 'integer',
+            'sanitize_callback' => 'absint',
+            'default' => 90,
+        ]);
+        register_setting('fbs_stockmind_settings', 'fbs_stockmind_overstock_days', [
+            'type' => 'integer',
+            'sanitize_callback' => 'absint',
+            'default' => 180,
+        ]);
+    }
+
+    /**
+     * Sanitize digest frequency.
+     *
+     * @param mixed $value Raw value.
+     * @return string daily|weekly
+     * @since 1.4.0
+     */
+    public function sanitize_frequency($value)
+    {
+        return 'daily' === $value ? 'daily' : 'weekly';
+    }
+
+    /**
+     * Sanitize a comma-separated list of email addresses.
+     *
+     * @param mixed $value Raw value.
+     * @return string
+     * @since 1.4.0
+     */
+    public function sanitize_email_list($value)
+    {
+        $emails = [];
+        foreach (array_map('trim', explode(',', (string) $value)) as $email) {
+            $email = sanitize_email($email);
+            if (is_email($email)) {
+                $emails[] = $email;
+            }
+        }
+
+        return implode(', ', array_unique($emails));
     }
     
     /**
@@ -255,11 +319,20 @@ class Settings
             'email_from_address'            => isset($_POST['email_from_address']) ? sanitize_email(wp_unslash($_POST['email_from_address'])) : '',
             'enable_admin_alerts'           => isset($_POST['enable_admin_alerts']),
             'ai_tone'                       => isset($_POST['fbs_stockmind_ai_tone']) ? sanitize_text_field(wp_unslash($_POST['fbs_stockmind_ai_tone'])) : 'analytical',
+            'enable_waitlist'               => isset($_POST['enable_waitlist']),
+            'enable_admin_digest'           => isset($_POST['enable_admin_digest']),
+            'admin_digest_frequency'        => $this->sanitize_frequency(isset($_POST['admin_digest_frequency']) ? sanitize_key(wp_unslash($_POST['admin_digest_frequency'])) : 'weekly'),
+            'admin_digest_email'            => $this->sanitize_email_list(isset($_POST['admin_digest_email']) ? sanitize_text_field(wp_unslash($_POST['admin_digest_email'])) : ''),
+            'dead_stock_days'               => min(730, max(14, absint(isset($_POST['dead_stock_days']) ? wp_unslash($_POST['dead_stock_days']) : 90))),
+            'overstock_days'                => min(1095, max(30, absint(isset($_POST['overstock_days']) ? wp_unslash($_POST['overstock_days']) : 180))),
         ];
 
         foreach ($settings_to_save as $key => $value) {
             fbs_stockmind_update_option($key, $value);
         }
+
+        // Thresholds affect cached insights.
+        \FBS_StockMind\Inc\Features\Inventory_Insights::flush_cache();
 
         // Allow FBS StockMind Pro to save additional settings tabs (Marketing Coupons, Twilio SMS, etc.)
         do_action('fbs_stockmind_save_settings', $_POST);
@@ -312,6 +385,18 @@ class Settings
                 case 'sales_data_period':
                     $settings_to_save[$key] = absint($value);
                     break;
+                case 'dead_stock_days':
+                    $settings_to_save[$key] = min(730, max(14, absint($value)));
+                    break;
+                case 'overstock_days':
+                    $settings_to_save[$key] = min(1095, max(30, absint($value)));
+                    break;
+                case 'admin_digest_frequency':
+                    $settings_to_save[$key] = $this->sanitize_frequency($value);
+                    break;
+                case 'admin_digest_email':
+                    $settings_to_save[$key] = $this->sanitize_email_list($value);
+                    break;
                 case 'prediction_accuracy_threshold':
                     $settings_to_save[$key] = $this->sanitize_float($value);
                     break;
@@ -324,6 +409,8 @@ class Settings
                     break;
                 case 'enable_customer_reminders':
                 case 'enable_admin_alerts':
+                case 'enable_waitlist':
+                case 'enable_admin_digest':
                     $settings_to_save[$key] = $this->sanitize_boolean($value);
                     break;
             }
@@ -376,6 +463,12 @@ class Settings
             'email_from_address' => fbs_stockmind_get_option('email_from_address', get_option('admin_email')),
             'enable_admin_alerts' => fbs_stockmind_get_option('enable_admin_alerts', true),
             'ai_tone' => fbs_stockmind_get_option('ai_tone', 'analytical'),
+            'enable_waitlist' => (bool) fbs_stockmind_get_option('enable_waitlist', true),
+            'enable_admin_digest' => (bool) fbs_stockmind_get_option('enable_admin_digest', true),
+            'admin_digest_frequency' => $this->sanitize_frequency(fbs_stockmind_get_option('admin_digest_frequency', 'weekly')),
+            'admin_digest_email' => (string) fbs_stockmind_get_option('admin_digest_email', ''),
+            'dead_stock_days' => absint(fbs_stockmind_get_option('dead_stock_days', 90)),
+            'overstock_days' => absint(fbs_stockmind_get_option('overstock_days', 180)),
         ];
     }
     

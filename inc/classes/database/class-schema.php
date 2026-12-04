@@ -77,6 +77,21 @@ class Schema
                 PRIMARY KEY (id),
                 UNIQUE KEY product_date (product_id, forecast_date),
                 KEY risk_level (risk_level)
+            ) $collate;",
+
+            "CREATE TABLE {$wpdb->prefix}fbs_stockmind_waitlist (
+                id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                product_id bigint(20) unsigned NOT NULL,
+                variation_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                email varchar(190) NOT NULL,
+                user_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                is_active tinyint(1) NOT NULL DEFAULT 1,
+                created_at datetime NOT NULL,
+                notified_at datetime NULL,
+                PRIMARY KEY (id),
+                UNIQUE KEY product_email (product_id, variation_id, email),
+                KEY variation_id (variation_id),
+                KEY is_active (is_active)
             ) $collate;"
         ];
 

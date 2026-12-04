@@ -36,7 +36,7 @@ class Activate
         $this->migrate_legacy_options();
         $this->create_supplier_post_type();
         $this->flush_rewrite_rules();
-        update_option('fbs_stockmind_db_version', '1.3.0');
+        update_option('fbs_stockmind_db_version', '1.4.0');
     }
 
     /**
@@ -48,7 +48,7 @@ class Activate
     public static function ensure_database_ready()
     {
         $current_db_version = (string) get_option('fbs_stockmind_db_version', '1.0.0');
-        if (version_compare($current_db_version, '1.3.0', '>=')) {
+        if (version_compare($current_db_version, '1.4.0', '>=')) {
             return;
         }
 
@@ -61,7 +61,7 @@ class Activate
 
         $instance->set_default_options();
         $instance->migrate_legacy_options();
-        update_option('fbs_stockmind_db_version', '1.3.0');
+        update_option('fbs_stockmind_db_version', '1.4.0');
     }
 
     /**
@@ -241,6 +241,13 @@ class Activate
             'prediction_accuracy_threshold' => $default_threshold, // Free: 0.6, Pro: 0.8
             'enable_customer_reminders' => true,
             'enable_admin_alerts' => true,
+            // 1.4.0 additions.
+            'enable_waitlist' => true,
+            'enable_admin_digest' => true,
+            'admin_digest_frequency' => 'weekly',
+            'admin_digest_email' => '',
+            'dead_stock_days' => 90,
+            'overstock_days' => 180,
         ];
 
         foreach ($default_options as $option => $value) {

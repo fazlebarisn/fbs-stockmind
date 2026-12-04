@@ -202,10 +202,11 @@ class Notification_System
      * @param string $subject Email subject
      * @param string $message Email message
      * @param string $type    Notification type
+     * @param string $to      Optional recipient (defaults to the site admin email). Since 1.4.0.
      * @since 1.0.0
      * @author Fazle Bari <fazlebarisn@gmail.com>
      */
-    public function send_admin_notification($subject, $message, $type = 'info')
+    public function send_admin_notification($subject, $message, $type = 'info', $to = '')
     {
         $admin_email = sanitize_email((string) get_option('admin_email'));
         $raw_name    = (string) fbs_stockmind_get_option('email_from_name', get_bloginfo('name'));
@@ -223,8 +224,19 @@ class Notification_System
         ];
 
         $email_message = $this->get_email_template($subject, $message, $type);
+
+        $recipients = [];
+        foreach (array_map('trim', explode(',', (string) $to)) as $candidate) {
+            $candidate = sanitize_email($candidate);
+            if (is_email($candidate)) {
+                $recipients[] = $candidate;
+            }
+        }
+        if (empty($recipients)) {
+            $recipients = [$admin_email];
+        }
         
-        return wp_mail($admin_email, $subject, $email_message, $headers);
+        return wp_mail($recipients, $subject, $email_message, $headers);
     }
 
     /**

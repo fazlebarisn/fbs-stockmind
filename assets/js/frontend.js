@@ -21,6 +21,78 @@
          */
         init: function() {
             this.initReminderForm();
+            this.initWaitlist();
+        },
+
+        /**
+         * Back-in-stock waitlist form (since 1.4.0)
+         */
+        initWaitlist: function() {
+            const strings = (typeof fbsStockMind !== 'undefined' && fbsStockMind.strings) ? fbsStockMind.strings : {};
+
+            // Variable products: show the form only for out-of-stock variations.
+            $(document).on('found_variation', 'form.variations_form', function(event, variation) {
+                const $wrap = $('.fbs-waitlist--variable[data-product-id="' + $(this).data('product_id') + '"]');
+                if (!$wrap.length) {
+                    return;
+                }
+                if (variation && !variation.is_in_stock) {
+                    $wrap.find('input[name="variation_id"]').val(variation.variation_id);
+                    $wrap.find('.fbs-waitlist__message').text('').removeClass('is-error is-success');
+                    $wrap.find('.fbs-waitlist__form').show();
+                    $wrap.prop('hidden', false);
+                } else {
+                    $wrap.prop('hidden', true);
+                }
+            });
+            $(document).on('reset_data hide_variation', 'form.variations_form', function() {
+                const $wrap = $('.fbs-waitlist--variable[data-product-id="' + $(this).data('product_id') + '"]');
+                // Keep the form visible when the whole product is out of stock (no variation needed).
+                if ($wrap.length && $wrap.data('fbs-initially-hidden')) {
+                    $wrap.prop('hidden', true);
+                }
+            });
+            $('.fbs-waitlist--variable').each(function() {
+                $(this).data('fbs-initially-hidden', $(this).prop('hidden'));
+            });
+
+            $(document).on('submit', '.fbs-waitlist__form', function(e) {
+                e.preventDefault();
+                const $form = $(this);
+                const $wrap = $form.closest('.fbs-waitlist');
+                const $btn = $form.find('.fbs-waitlist__button');
+                const $msg = $wrap.find('.fbs-waitlist__message');
+                const email = String($form.find('input[name="email"]').val() || '').trim();
+
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    $msg.text(strings.waitlistInvalidEmail || 'Please enter a valid email address.').removeClass('is-success').addClass('is-error');
+                    $form.find('input[name="email"]').trigger('focus');
+                    return;
+                }
+
+                $btn.prop('disabled', true).text(strings.waitlistJoining || 'Adding you...');
+
+                $.post(fbsStockMind.ajaxUrl, {
+                    action: 'fbs_stockmind_ajax',
+                    action_type: 'join_waitlist',
+                    nonce: fbsStockMind.nonce,
+                    product_id: $wrap.data('product-id'),
+                    variation_id: $form.find('input[name="variation_id"]').val() || 0,
+                    email: email,
+                    website: $form.find('input[name="website"]').val() || ''
+                }).done(function(response) {
+                    if (response && response.success) {
+                        $msg.text(response.data).removeClass('is-error').addClass('is-success');
+                        $form.hide();
+                    } else {
+                        $msg.text((response && response.data) ? response.data : (strings.error || 'An error occurred.')).removeClass('is-success').addClass('is-error');
+                    }
+                }).fail(function() {
+                    $msg.text(strings.error || 'An error occurred. Please try again.').removeClass('is-success').addClass('is-error');
+                }).always(function() {
+                    $btn.prop('disabled', false).text(strings.waitlistNotify || 'Notify me');
+                });
+            });
         },
 
         /**

@@ -129,6 +129,10 @@ class Assets
                 'enableReminder' => __('Enable Reminder', 'fbs-stockmind'),
                 'alreadyExists' => __('Reminder already exists.', 'fbs-stockmind'),
                 'alreadySet' => __('Already Set', 'fbs-stockmind'),
+                'waitlistJoining' => __('Adding you...', 'fbs-stockmind'),
+                'waitlistJoined' => __('You\'re on the list!', 'fbs-stockmind'),
+                'waitlistInvalidEmail' => __('Please enter a valid email address.', 'fbs-stockmind'),
+                'waitlistNotify' => __('Notify me', 'fbs-stockmind'),
             ],
         ]);
 

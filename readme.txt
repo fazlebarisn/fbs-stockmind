@@ -1,10 +1,10 @@
 === FBS StockMind – AI Inventory Management, Predictive Stock Alerts & Reorder Reminders for WooCommerce ===
 Contributors: fazlebari
-Tags: woocommerce, inventory management, stock alerts, ai assistant, replenishment
+Tags: woocommerce, inventory management, stock alerts, back in stock, ai assistant
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,12 +14,19 @@ AI inventory forecasting, predictive low-stock alerts, smart customer reorder re
 
 **FBS StockMind** (by [FBS Fusion](https://fbsfusion.com/)) is an intelligent inventory forecasting and customer replenishment engine for WooCommerce that combines predictive stockout alerts, automated reorder reminders, supplier lead-time tracking, and an interactive AI Inventory Assistant.
 
-[youtube https://www.youtube.com/watch?v=Dkc_0F_MUes]
+[youtube https://www.youtube.com/watch?v=gonve22CE4I]
+
+**[📖 Official Documentation](https://fbsfusion.com/docs/fbs-stockmind/) | [🚀 Pro Features & Live Simulator](https://fbsfusion.com/plugins/fbs-stockmind/) | [🛠️ Engineering Support](https://fbsfusion.com/hire-us/)**
 
 By analyzing real-time WooCommerce sales velocity (across both simple and variable products) alongside net refunds and supplier lead times, StockMind helps you restock best-sellers before they run out—while driving repeat purchases from existing customers.
 
 = Core Features =
 
+* **NEW in 1.4: Back-in-Stock Waitlist**: Add a "Notify me when available" form to every out-of-stock product (simple and variable, guests included). When stock returns, StockMind emails waiting shoppers automatically. Track demand per product in **StockMind ➔ Waitlist**, or place the form anywhere with `[fbs_stockmind_waitlist]`.
+* **NEW in 1.4: Stockout Email Digest**: Get a daily or weekly email listing every product that will run out before your supplier can restock it, each with a clear "Reorder by" date.
+* **NEW in 1.4: "Days of Stock" Column**: See how many days of stock each product has left, right in **Products ➔ All Products**. Color-coded red, amber and green, and sortable.
+* **NEW in 1.4: Dead-Stock & Overstock Finder**: Find products that haven't sold in 60–90 days, or that hold far more stock than you need, and see how much cash each one ties up.
+* **NEW in 1.4: Inventory Value KPI**: Total stock value and a 30-day sales velocity strip on your dashboard.
 * **Predictive Stockout Forecasting**: Analyzes the past 30 days of WooCommerce order velocity (including variable product variations and net refunds) and predicts exact stock runout dates so you can reorder ahead of supplier lead times.
 * **Interactive AI Inventory Assistant**: Chat directly with an AI assistant that understands your live catalog! Powered natively by **WordPress AI Client & Connectors** (`Settings ➔ Connectors`) — connect Google Gemini, OpenAI, Anthropic, Mistral, or Vercel AI Gateway once in WordPress and ask about low-stock risks, runout forecasts, best-sellers, or supplier lead times.
 * **Live Store Inventory Context**: StockMind automatically feeds your live active predictions, stock-risk products, 30-day best-sellers, and supplier counts into your WordPress AI Connection for factual, up-to-the-minute answers.
@@ -83,6 +90,22 @@ Shoppers can opt in to replenishment reminders via the non-intrusive inline card
 
 Yes! Both logged-in customers and guest shoppers can subscribe using their email address.
 
+= How does the back-in-stock waitlist work? =
+
+When a product (or a selected variation) is out of stock, StockMind shows a small "Notify me when available" form under the product summary. Shoppers enter their email (no account needed). As soon as the product's stock status changes back to "In stock", StockMind emails everyone on the list in the background, once. You can turn it off under **StockMind ➔ Settings ➔ Inventory Alerts**.
+
+= How is "Days of Stock" calculated? =
+
+Current stock divided by the average units sold per day over the last 30 days (net of refunds). Red means the product will run out within your supplier lead time, amber means it's inside your alert window, and green means you're covered.
+
+= What counts as dead stock? =
+
+Any product with stock on hand and no sales for 90 days (you can change this). Overstock means the product sells, but at the current pace your stock would last more than 180 days (also adjustable).
+
+= The low stock count doesn't match my old number. Why? =
+
+Since 1.4.0, StockMind uses your WooCommerce low stock threshold (WooCommerce ➔ Settings ➔ Products ➔ Inventory) and each product's own threshold, instead of a fixed number.
+
 == Screenshots ==
 
 1. StockMind Overview Dashboard with predictive alerts, KPI cards, and quick actions.
@@ -94,8 +117,20 @@ Yes! Both logged-in customers and guest shoppers can subscribe using their email
 7. General, prediction, and reminder configuration settings.
 8. WordPress Dashboard widget showing urgent stock alerts.
 9. Non-intrusive inline replenishment signup card on the WooCommerce Thank You page.
+10. Back-in-stock "Notify me" form on an out-of-stock product.
+11. Inventory Health page with dead stock, overstock and inventory value.
+12. "Days of Stock" column on the WooCommerce products list.
 
 == Changelog ==
+
+= 1.4.0 =
+* New: Back-in-stock waitlist. Adds a "Notify me when available" form to out-of-stock simple and variable products (guests welcome) and emails shoppers automatically when stock returns. Includes a new Waitlist admin page and the `[fbs_stockmind_waitlist]` shortcode.
+* New: Stockout email digest (daily or weekly) with a "Reorder by" date for every at-risk product, plus waitlist demand and dead-stock totals. Includes a "Send a test digest" button.
+* New: "Days of Stock" column on Products ➔ All Products. Color-coded and sortable.
+* New: Inventory Health page that finds dead stock and overstock and shows the capital tied up in each product.
+* New: Inventory Value KPI card and a 30-day sales velocity strip on the StockMind dashboard.
+* New: "Inventory Alerts" settings tab for the waitlist, digest and dead-stock thresholds.
+* Fix: The low stock count now uses the WooCommerce low stock threshold and per-product thresholds instead of a fixed value of 10.
 
 = 1.3.0 =
 * New: Switched AI Inventory Assistant exclusively to WordPress's native AI Client & Connectors (`wp_ai_client_prompt` / `Settings ➔ Connectors`), matching the unified WordPress AI Connection architecture.
@@ -133,6 +168,9 @@ Yes! Both logged-in customers and guest shoppers can subscribe using their email
 * Initial release on WordPress.org.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+New free features: back-in-stock waitlist, daily or weekly stockout email digest, Days of Stock column, dead-stock & overstock finder, and an inventory value KPI. The low stock count now follows WooCommerce thresholds.
 
 = 1.3.0 =
 Major reliability, AI & UX update: Adds WordPress Native AI Connectors support, Gemini 2.5 Flash, HPOS compatibility, accurate variable product forecasting, 1-click email unsubscribe, and security hardening.
