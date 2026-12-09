@@ -39,6 +39,9 @@ class Deactivate
     {
         wp_clear_scheduled_hook('fbs_stockmind_daily_predictions');
         wp_clear_scheduled_hook('fbs_stockmind_daily_reminders');
+        wp_clear_scheduled_hook('fbs_stockmind_admin_digest');
+        wp_unschedule_hook('fbs_stockmind_waitlist_notify');
+        wp_unschedule_hook('fbs_stockmind_refresh_days_left');
     }
 
     /**

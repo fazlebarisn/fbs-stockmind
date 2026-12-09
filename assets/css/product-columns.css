@@ -1,0 +1,47 @@
+/**
+ * FBS StockMind - Products list "Days of Stock" column
+ *
+ * @package fbs-stockmind
+ * @since   1.4.0
+ */
+
+.column-fbs_days_left {
+    width: 9em;
+}
+
+.fbs-cover-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.fbs-cover-red {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.fbs-cover-amber {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.fbs-cover-green {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.fbs-cover-none {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.fbs-waitlist-count {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 12px;
+    text-decoration: none;
+}

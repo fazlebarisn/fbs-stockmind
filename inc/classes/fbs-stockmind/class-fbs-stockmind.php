@@ -38,14 +38,12 @@ class FBS_StockMind
     protected function setup_hooks()
     {
         add_action('init', [$this, 'load_textdomain']);
-        add_action('admin_enqueue_scripts', [$this, 'enqueue_admin_assets']);
-        add_action('wp_enqueue_scripts', [$this, 'enqueue_frontend_assets']);
+        add_action('admin_init', [$this, 'maybe_upgrade_database']);
         add_action('wp_ajax_fbs_stockmind_ajax', [$this, 'handle_ajax_request']);
         add_action('wp_ajax_nopriv_fbs_stockmind_ajax', [$this, 'handle_ajax_request']);
         
-        // WooCommerce hooks
+        // WooCommerce thank-you page reminder widget (frontend only)
         add_action('woocommerce_thankyou', [$this, 'show_replenishment_reminder'], 10, 1);
-        add_action('woocommerce_order_status_completed', [$this, 'show_replenishment_reminder'], 10, 1);
         
         // Cron jobs
         add_action('fbs_stockmind_daily_predictions', [$this, 'run_daily_predictions']);
@@ -59,6 +57,17 @@ class FBS_StockMind
         if (!wp_next_scheduled('fbs_stockmind_daily_reminders')) {
             wp_schedule_event(time(), 'daily', 'fbs_stockmind_daily_reminders');
         }
+    }
+
+    /**
+     * Run seamless database & option upgrades when updating the plugin.
+     *
+     * @since 1.3.0
+     * @return void
+     */
+    public function maybe_upgrade_database()
+    {
+        Activate::ensure_database_ready();
     }
 
     /**
@@ -79,6 +88,15 @@ class FBS_StockMind
             FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-supplier-manager.php',
             FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-customer-reminders.php',
             FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-notification-system.php',
+            FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-event-listener.php',
+            FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-background-processor.php',
+            FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-data-migrator.php',
+            FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-ai-tools.php',
+            FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-ai-assistant.php',
+            FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-inventory-insights.php',
+            FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-waitlist.php',
+            FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-admin-digest.php',
+            FBS_STOCKMIND_DIR_PATH . '/inc/classes/admin/class-product-columns.php',
             FBS_STOCKMIND_DIR_PATH . '/inc/classes/ajax/class-ajax-handler.php',
         ];
         
@@ -99,6 +117,18 @@ class FBS_StockMind
         Features\Supplier_Manager::get_instance();
         Features\Customer_Reminders::get_instance();
         Features\Notification_System::get_instance();
+        Features\Event_Listener::get_instance();
+        Features\Background_Processor::get_instance();
+        Features\Data_Migrator::get_instance();
+        Features\AI_Tools::get_instance();
+        Features\AI_Assistant::get_instance();
+        Features\Inventory_Insights::get_instance();
+        Features\Waitlist::get_instance();
+        Features\Admin_Digest::get_instance();
+
+        if (is_admin()) {
+            Admin\Product_Columns::get_instance();
+        }
         
         // Load AJAX handlers
         Ajax\Ajax_Handler::get_instance();
@@ -106,17 +136,18 @@ class FBS_StockMind
 
     /**
      * Load plugin text domain
+     * 
+     * Note: load_plugin_textdomain() is no longer needed for WordPress.org plugins
+     * as WordPress automatically loads translations since version 4.6.
+     * This method is kept for backward compatibility but does nothing.
      *
      * @since 1.0.0
      * @author Fazle Bari <fazlebarisn@gmail.com>
      */
     public function load_textdomain()
     {
-        load_plugin_textdomain(
-            'fbs-stockmind',
-            false,
-            dirname(plugin_basename(FBS_STOCKMIND_FILE)) . '/languages'
-        );
+        // WordPress automatically loads plugin translations since 4.6
+        // No action needed for WordPress.org hosted plugins
     }
 
     /**
@@ -164,48 +195,6 @@ class FBS_StockMind
     }
 
     /**
-     * Enqueue frontend assets
-     *
-     * @since 1.0.0
-     * @author Fazle Bari <fazlebarisn@gmail.com>
-     */
-    public function enqueue_frontend_assets()
-    {
-        // Only load on WooCommerce pages
-        if (!is_woocommerce() && !is_cart() && !is_checkout() && !is_account_page()) {
-            return;
-        }
-
-        // Enqueue CSS
-        wp_enqueue_style(
-            'fbs-stockmind-frontend',
-            FBS_STOCKMIND_URL . '/assets/css/frontend.css',
-            [],
-            FBS_STOCKMIND_VERSION
-        );
-
-        // Enqueue JavaScript
-        wp_enqueue_script(
-            'fbs-stockmind-frontend',
-            FBS_STOCKMIND_URL . '/assets/js/frontend.js',
-            ['jquery'],
-            FBS_STOCKMIND_VERSION,
-            true
-        );
-
-        // Localize script for AJAX
-        wp_localize_script('fbs-stockmind-frontend', 'fbsStockMind', [
-            'ajaxUrl' => admin_url('admin-ajax.php'),
-            'nonce' => wp_create_nonce('fbs_stockmind_nonce'),
-            'strings' => [
-                'loading' => __('Loading...', 'fbs-stockmind'),
-                'error' => __('An error occurred. Please try again.', 'fbs-stockmind'),
-                'success' => __('Reminder set successfully!', 'fbs-stockmind'),
-            ],
-        ]);
-    }
-
-    /**
      * Handle AJAX requests
      *
      * @since 1.0.0
@@ -214,11 +203,13 @@ class FBS_StockMind
     public function handle_ajax_request()
     {
         // Verify nonce
-        if (!wp_verify_nonce($_POST['nonce'] ?? '', 'fbs_stockmind_nonce')) {
-            wp_die(__('Security check failed.', 'fbs-stockmind'));
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce is verified, not sanitized
+        $nonce = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash($_POST['nonce'])) : '';
+        if (!wp_verify_nonce($nonce, 'fbs_stockmind_nonce')) {
+            wp_die(esc_html__('Security check failed.', 'fbs-stockmind'));
         }
 
-        $action = sanitize_text_field($_POST['action_type'] ?? '');
+        $action = isset($_POST['action_type']) ? sanitize_text_field(wp_unslash($_POST['action_type'])) : '';
         
         // Route to appropriate handler
         switch ($action) {
@@ -233,6 +224,12 @@ class FBS_StockMind
                 break;
             case 'save_settings':
                 Admin\Settings::get_instance()->handle_save_settings();
+                break;
+            case 'join_waitlist':
+                Features\Waitlist::get_instance()->handle_join();
+                break;
+            case 'send_test_digest':
+                Features\Admin_Digest::get_instance()->handle_send_test();
                 break;
             default:
                 wp_send_json_error(__('Invalid action.', 'fbs-stockmind'));

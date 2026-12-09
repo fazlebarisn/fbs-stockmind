@@ -28,6 +28,7 @@
             this.initFilters();
             this.initNotifications();
             this.initTooltips();
+            this.initAiSettings();
         },
 
         /**
@@ -47,6 +48,90 @@
                 // Update active tab content
                 $('.fbs-tab-content').removeClass('active');
                 $(`#${tabId}-tab`).addClass('active');
+
+                // Hide Save/Reset bar on the Pro showcase tab
+                if (tabId === 'pro') {
+                    $('#fbs-settings-form-actions').hide();
+                } else {
+                    $('#fbs-settings-form-actions').show();
+                }
+
+                // Save active tab
+                try {
+                    localStorage.setItem('fbsStockMindActiveTab', tabId);
+                } catch(e) {}
+            });
+
+            // Support opening specific tab via URL parameter (?tab=ai) or hash (#ai or #ai-assistant)
+            let requestedTab = null;
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const tabParam = urlParams.get('tab');
+                const rawHash = window.location.hash ? window.location.hash.replace('#', '') : null;
+                
+                let targetCandidate = tabParam || rawHash;
+                if (targetCandidate === 'ai-assistant') {
+                    targetCandidate = 'ai';
+                }
+                
+                if (targetCandidate && $(`.fbs-tab-button[data-tab="${targetCandidate}"]`).length) {
+                    requestedTab = targetCandidate;
+                } else {
+                    const lastTab = localStorage.getItem('fbsStockMindActiveTab');
+                    if (lastTab && $(`.fbs-tab-button[data-tab="${lastTab}"]`).length) {
+                        requestedTab = lastTab;
+                    }
+                }
+            } catch(e) {}
+
+            if (requestedTab && $(`.fbs-tab-button[data-tab="${requestedTab}"]`).length) {
+                $(`.fbs-tab-button[data-tab="${requestedTab}"]`).trigger('click');
+            }
+
+            // Switch to Pro tab when clicking "Upgrade to Pro" helper links
+            $(document).on('click', '.fbs-open-pro-tab', function(e) {
+                e.preventDefault();
+                $('.fbs-tab-button[data-tab="pro"]').trigger('click');
+            });
+        },
+
+        /**
+         * Initialize AI Settings (WordPress AI Connection test)
+         */
+        initAiSettings: function() {
+            $(document).on('click', '.fbs-stockmind-test-ai-btn, #fbs-stockmind-test-ai-key', function(e) {
+                e.preventDefault();
+                const $btn = $(this);
+                const originalLabel = $btn.text();
+                const $result = $('#fbs-stockmind-ai-test-result');
+
+                $btn.prop('disabled', true).text('Testing...');
+                $result.css('color', '#64748b').text('Testing WordPress AI Connection...');
+
+                const ajaxUrl = (typeof fbsStockMind !== 'undefined' && fbsStockMind.ajaxUrl) ? fbsStockMind.ajaxUrl : (typeof ajaxurl !== 'undefined' ? ajaxurl : '/wp-admin/admin-ajax.php');
+                const nonce = (typeof fbsStockMind !== 'undefined' && fbsStockMind.nonce) ? fbsStockMind.nonce : '';
+
+                $.ajax({
+                    url: ajaxUrl,
+                    type: 'POST',
+                    data: {
+                        action: 'fbs_stockmind_test_ai_connection',
+                        nonce: nonce
+                    },
+                    success: function(response) {
+                        $btn.prop('disabled', false).text(originalLabel);
+                        if (response && response.success) {
+                            $result.css('color', '#10b981').text('✅ ' + (response.data && response.data.message ? response.data.message : 'WordPress AI Connection verified!'));
+                        } else {
+                            const errMsg = response && response.data && response.data.message ? response.data.message : 'No active AI Connector found in WordPress Settings -> Connectors.';
+                            $result.css('color', '#ef4444').text('❌ ' + errMsg);
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        $btn.prop('disabled', false).text(originalLabel);
+                        $result.css('color', '#ef4444').text('❌ Server request failed: ' + (error || 'Network error'));
+                    }
+                });
             });
         },
 
@@ -86,16 +171,17 @@
                 FBSStockMindAdmin.dismissPrediction(predictionId);
             });
 
-            // Create purchase draft
-            $(document).on('click', '.fbs-create-purchase-draft', function() {
-                const productId = $(this).data('product-id');
-                FBSStockMindAdmin.createPurchaseDraft(productId);
-            });
 
             // Delete supplier
             $(document).on('click', '.fbs-delete-supplier', function() {
                 const supplierId = $(this).data('supplier-id');
                 FBSStockMindAdmin.deleteSupplier(supplierId);
+            });
+
+            // View supplier products
+            $(document).on('click', '.fbs-view-products', function() {
+                const supplierId = $(this).data('supplier-id');
+                FBSStockMindAdmin.viewSupplierProducts(supplierId);
             });
 
             // Deactivate reminder
@@ -116,7 +202,12 @@
                 FBSStockMindAdmin.deleteReminder(reminderId);
             });
 
-            // Refresh predictions
+            // Calculate predictions
+            $('#fbs-calculate-predictions').on('click', function() {
+                FBSStockMindAdmin.calculatePredictions();
+            });
+
+            // Refresh predictions (Dashboard button)
             $('#fbs-refresh-predictions').on('click', function() {
                 FBSStockMindAdmin.refreshPredictions();
             });
@@ -125,20 +216,40 @@
             $('#fbs-reset-settings').on('click', function() {
                 FBSStockMindAdmin.resetSettings();
             });
+
+            // Clear filters
+            $(document).on('click', '#fbs-clear-filters, .fbs-clear-filters-btn', function() {
+                FBSStockMindAdmin.clearFilters();
+            });
+
+            // Refresh reminders (reload page to show latest list)
+            $(document).on('click', '#fbs-refresh-reminders', function() {
+                FBSStockMindAdmin.refreshReminders();
+            });
         },
 
         /**
          * Initialize filters
          */
         initFilters: function() {
-            // Status filter
+            // Reminders status filter
             $('#fbs-status-filter').on('change', function() {
                 FBSStockMindAdmin.filterReminders();
             });
 
-            // Search filter
+            // Predictions urgency filter
+            $('#fbs-urgency-filter').on('change', function() {
+                FBSStockMindAdmin.filterPredictions();
+            });
+
+            // Search filter (works for both reminders and predictions)
             $('#fbs-search-filter').on('input', function() {
-                FBSStockMindAdmin.filterReminders();
+                // Check if we're on predictions page or reminders page
+                if ($('.fbs-prediction-item').length > 0) {
+                    FBSStockMindAdmin.filterPredictions();
+                } else if ($('.fbs-reminder-item').length > 0) {
+                    FBSStockMindAdmin.filterReminders();
+                }
             });
         },
 
@@ -240,22 +351,34 @@
             $.ajax({
                 url: fbsStockMind.ajaxUrl,
                 type: 'POST',
+                dataType: 'json',
                 data: {
                     action: 'fbs_stockmind_save_supplier',
                     nonce: fbsStockMind.nonce,
                     ...Object.fromEntries(new URLSearchParams(formData))
                 },
                 success: function(response) {
-                    if (response.success) {
-                        FBSStockMindAdmin.showToast('success', response.data);
+                    if (response && response.success) {
+                        FBSStockMindAdmin.showToast('success', response.data || '');
                         FBSStockMindAdmin.closeModal();
                         location.reload(); // Reload to show updated data
                     } else {
-                        FBSStockMindAdmin.showToast('error', response.data);
+                        FBSStockMindAdmin.showToast('error', (response && response.data) ? response.data : fbsStockMind.strings.error);
                     }
                 },
-                error: function() {
-                    FBSStockMindAdmin.showToast('error', fbsStockMind.strings.error);
+                error: function(xhr) {
+                    var msg = fbsStockMind.strings.error;
+                    if (xhr && xhr.responseText) {
+                        try {
+                            var parsed = JSON.parse(xhr.responseText);
+                            if (parsed.data) { msg = parsed.data; }
+                        } catch (e) {
+                            if (xhr.status === 403 || xhr.responseText.indexOf('Security check') !== -1) {
+                                msg = 'Security check failed. Please refresh the page and try again.';
+                            }
+                        }
+                    }
+                    FBSStockMindAdmin.showToast('error', msg);
                 },
                 complete: function() {
                     $('#fbs-save-supplier').prop('disabled', false).html('<span class="fbs-btn-icon">💾</span> Save Supplier');
@@ -296,6 +419,59 @@
         },
 
         /**
+         * View products assigned to a supplier
+         */
+        viewSupplierProducts: function(supplierId) {
+            const $modal = $('#fbs-supplier-products-modal');
+            const $title = $('#fbs-supplier-products-modal-title');
+            const $list = $('#fbs-supplier-products-list');
+            $title.text(fbsStockMind.strings.loading || 'Loading...');
+            $list.html('<p class="fbs-loading">' + (fbsStockMind.strings.loading || 'Loading...') + '</p>');
+            $modal.show();
+
+            $.ajax({
+                url: fbsStockMind.ajaxUrl,
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    action: 'fbs_stockmind_get_supplier_products',
+                    nonce: fbsStockMind.nonce,
+                    supplier_id: supplierId
+                },
+                success: function(response) {
+                    if (response.success && response.data) {
+                        $title.text('Products by ' + (response.data.supplier_name || ''));
+                        var products = response.data.products || [];
+                        if (products.length === 0) {
+                            $list.empty().append($('<p class="fbs-empty-text">').text('No products assigned to this supplier.'));
+                        } else {
+                            var $ul = $('<ul class="fbs-supplier-products-list">');
+                            products.forEach(function(p) {
+                                var safeHref = (p.edit_url && /^https?:\/\//i.test(p.edit_url)) ? p.edit_url : '#';
+                                var $link = $('<a>')
+                                    .attr('href', safeHref)
+                                    .attr('target', '_blank')
+                                    .attr('rel', 'noopener noreferrer')
+                                    .text(p.title || ('#' + p.id));
+                                $ul.append($('<li>').append($link));
+                            });
+                            $list.empty().append($ul);
+                        }
+                    } else {
+                        $list.empty().append($('<p class="fbs-error">').text(response.data || fbsStockMind.strings.error));
+                    }
+                },
+                error: function(xhr) {
+                    var msg = fbsStockMind.strings.error;
+                    if (xhr && xhr.responseJSON && xhr.responseJSON.data) {
+                        msg = xhr.responseJSON.data;
+                    }
+                    $list.empty().append($('<p class="fbs-error">').text(msg));
+                }
+            });
+        },
+
+        /**
          * Dismiss prediction
          */
         dismissPrediction: function(predictionId) {
@@ -323,30 +499,6 @@
             });
         },
 
-        /**
-         * Create purchase draft
-         */
-        createPurchaseDraft: function(productId) {
-            $.ajax({
-                url: fbsStockMind.ajaxUrl,
-                type: 'POST',
-                data: {
-                    action: 'fbs_stockmind_create_purchase_draft',
-                    nonce: fbsStockMind.nonce,
-                    product_id: productId
-                },
-                success: function(response) {
-                    if (response.success) {
-                        FBSStockMindAdmin.showToast('success', response.data);
-                    } else {
-                        FBSStockMindAdmin.showToast('error', response.data);
-                    }
-                },
-                error: function() {
-                    FBSStockMindAdmin.showToast('error', fbsStockMind.strings.error);
-                }
-            });
-        },
 
         /**
          * Deactivate reminder
@@ -437,6 +589,47 @@
         },
 
         /**
+         * Calculate predictions
+         */
+        calculatePredictions: function() {
+            $('#fbs-calculate-predictions').prop('disabled', true).html('<span class="fbs-btn-icon">⏳</span> Calculating...');
+            
+            $.ajax({
+                url: fbsStockMind.ajaxUrl,
+                type: 'POST',
+                data: {
+                    action: 'fbs_stockmind_calculate_predictions',
+                    nonce: fbsStockMind.nonce
+                },
+                success: function(response) {
+                    if (response.success) {
+                        FBSStockMindAdmin.showToast('success', response.data);
+                        setTimeout(() => location.reload(), 500);
+                    } else {
+                        FBSStockMindAdmin.showToast('error', response.data);
+                    }
+                },
+                error: function() {
+                    FBSStockMindAdmin.showToast('error', fbsStockMind.strings.error);
+                },
+                complete: function() {
+                    $('#fbs-calculate-predictions').prop('disabled', false).html('<span class="fbs-btn-icon">⚡</span> Calculate Now');
+                }
+            });
+        },
+
+        /**
+         * Refresh reminders list (reload page)
+         */
+        refreshReminders: function() {
+            const $btn = $('#fbs-refresh-reminders');
+            if ($btn.length && !$btn.prop('disabled')) {
+                $btn.prop('disabled', true).html('<span class="fbs-btn-icon">⏳</span> ' + (fbsStockMind.strings.loading || 'Refreshing...'));
+                window.location.reload();
+            }
+        },
+
+        /**
          * Refresh predictions
          */
         refreshPredictions: function() {
@@ -452,7 +645,7 @@
                 success: function(response) {
                     if (response.success) {
                         FBSStockMindAdmin.showToast('success', response.data);
-                        setTimeout(() => location.reload(), 1000);
+                        setTimeout(() => location.reload(), 500);
                     } else {
                         FBSStockMindAdmin.showToast('error', response.data);
                     }
@@ -474,18 +667,114 @@
                 return;
             }
 
-            // Reset form to default values
+            // Reset form to default values (respecting Pro vs Free readonly locks)
             $('#alert_window').val(14);
             $('#default_lead_time').val(7);
-            $('#prediction_accuracy_threshold').val(0.8);
+            if (!$('#sales_data_period').prop('readonly')) {
+                $('#sales_data_period').val(90);
+            } else {
+                $('#sales_data_period').val(30);
+            }
+            if (!$('#prediction_accuracy_threshold').prop('readonly')) {
+                $('#prediction_accuracy_threshold').val(0.3);
+            } else {
+                $('#prediction_accuracy_threshold').val(0.3);
+            }
             $('#reminder_advance_days').val(5);
-            $('#max_reminder_attempts').val(3);
+            if (!$('#max_reminder_attempts').prop('readonly')) {
+                $('#max_reminder_attempts').val(3);
+            } else {
+                $('#max_reminder_attempts').val(1);
+            }
             $('#enable_customer_reminders').prop('checked', true);
             $('#email_from_name').val($('#email_from_name').data('default') || '');
             $('#email_from_address').val($('#email_from_address').data('default') || '');
             $('#enable_admin_alerts').prop('checked', true);
             
-            FBSStockMindAdmin.showToast('info', 'Settings reset to default values. Click Save to apply changes.');
+            FBSStockMindAdmin.showToast('info', 'Settings reset to default values. Click Save Settings to apply changes.');
+        },
+
+        /**
+         * Filter predictions
+         */
+        filterPredictions: function() {
+            const urgencyFilter = $('#fbs-urgency-filter').val();
+            const searchFilter = $('#fbs-search-filter').val().toLowerCase();
+            
+            $('.fbs-prediction-item').each(function() {
+                const $item = $(this);
+                const urgency = $item.data('urgency');
+                const productName = $item.find('.fbs-prediction-name').text().toLowerCase();
+                
+                let show = true;
+                
+                // Urgency filter
+                if (urgencyFilter && urgency !== urgencyFilter) {
+                    show = false;
+                }
+                
+                // Search filter
+                if (searchFilter && !productName.includes(searchFilter)) {
+                    show = false;
+                }
+                
+                if (show) {
+                    $item.show();
+                } else {
+                    $item.hide();
+                }
+            });
+            
+            // Update empty state visibility
+            FBSStockMindAdmin.updateEmptyState();
+        },
+
+        /**
+         * Update empty state visibility based on filtered results
+         */
+        updateEmptyState: function() {
+            const visibleItems = $('.fbs-prediction-item:visible').length;
+            const totalItems = $('.fbs-prediction-item').length;
+            const $originalEmptyState = $('.fbs-empty-state:not(.fbs-filtered-empty)');
+            
+            if (visibleItems === 0 && totalItems > 0) {
+                // Show filtered empty state (when filters hide all items)
+                if ($('.fbs-filtered-empty').length === 0) {
+                    $('.fbs-predictions-list').after(`
+                        <div class="fbs-empty-state fbs-filtered-empty">
+                            <div class="fbs-empty-icon">🔍</div>
+                            <h3 class="fbs-empty-title">No predictions match your filters</h3>
+                            <p class="fbs-empty-text">Try adjusting your search criteria or clearing the filters.</p>
+                            <button type="button" class="fbs-btn fbs-btn-secondary fbs-clear-filters-btn">
+                                Clear Filters
+                            </button>
+                        </div>
+                    `);
+                }
+                $('.fbs-predictions-list').hide();
+                $('.fbs-filtered-empty').show();
+            } else if (visibleItems > 0) {
+                // Hide filtered empty state and show predictions
+                $('.fbs-filtered-empty').remove();
+                $('.fbs-predictions-list').show();
+            }
+            // Note: We don't handle the case where totalItems === 0 here
+            // That's handled by the original empty state in the template
+        },
+
+        /**
+         * Clear all filters
+         */
+        clearFilters: function() {
+            $('#fbs-urgency-filter').val('');
+            $('#fbs-search-filter').val('');
+            
+            // First, ensure the predictions list is visible
+            $('.fbs-predictions-list').show();
+            $('.fbs-filtered-empty').remove();
+            
+            // Then apply the filter (which will show all items)
+            FBSStockMindAdmin.filterPredictions();
         },
 
         /**
@@ -545,14 +834,13 @@
                 warning: '⚠️',
                 info: 'ℹ️'
             };
-            
-            const toast = $(`
-                <div class="fbs-toast fbs-toast-${type}">
-                    <span class="fbs-toast-icon">${icons[type]}</span>
-                    <span class="fbs-toast-message">${message}</span>
-                    <button class="fbs-toast-close">&times;</button>
-                </div>
-            `);
+            const safeType = Object.prototype.hasOwnProperty.call(icons, type) ? type : 'info';
+
+            const toast = $('<div>')
+                .addClass('fbs-toast fbs-toast-' + safeType)
+                .append($('<span class="fbs-toast-icon">').text(icons[safeType]))
+                .append($('<span class="fbs-toast-message">').text(message || ''))
+                .append($('<button type="button" class="fbs-toast-close" aria-label="Close">&times;</button>'));
             
             $('#fbs-toast-container').append(toast);
             
@@ -576,4 +864,34 @@
     window.fbsStockMind = window.fbsStockMind || {};
     window.fbsStockMind.showToast = FBSStockMindAdmin.showToast;
 
+})(jQuery);
+
+/**
+ * 1.4.0: "Send a test digest" button on Settings → Inventory Alerts.
+ */
+(function($) {
+    'use strict';
+
+    $(document).on('click', '#fbs-send-test-digest', function(e) {
+        e.preventDefault();
+        const $btn = $(this);
+        const $result = $btn.siblings('.fbs-digest-test-result');
+        const cfg = window.fbsStockMind || {};
+
+        $btn.prop('disabled', true);
+        $result.removeClass('is-success is-error').text((cfg.strings && cfg.strings.loading) || 'Loading...');
+
+        $.post(cfg.ajaxUrl, {
+            action: 'fbs_stockmind_ajax',
+            action_type: 'send_test_digest',
+            nonce: cfg.nonce
+        }).done(function(response) {
+            const ok = response && response.success;
+            $result.addClass(ok ? 'is-success' : 'is-error').text(response && response.data ? response.data : ((cfg.strings && cfg.strings.error) || 'Error'));
+        }).fail(function() {
+            $result.addClass('is-error').text((cfg.strings && cfg.strings.error) || 'Error');
+        }).always(function() {
+            $btn.prop('disabled', false);
+        });
+    });
 })(jQuery);

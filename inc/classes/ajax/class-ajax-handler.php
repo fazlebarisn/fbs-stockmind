@@ -38,14 +38,15 @@ class Ajax_Handler
     {
         // Admin AJAX actions
         add_action('wp_ajax_fbs_stockmind_dismiss_prediction', [$this, 'handle_dismiss_prediction']);
-        add_action('wp_ajax_fbs_stockmind_create_purchase_draft', [$this, 'handle_create_purchase_draft']);
         add_action('wp_ajax_fbs_stockmind_save_supplier', [$this, 'handle_save_supplier']);
         add_action('wp_ajax_fbs_stockmind_delete_supplier', [$this, 'handle_delete_supplier']);
         add_action('wp_ajax_fbs_stockmind_get_supplier', [$this, 'handle_get_supplier']);
+        add_action('wp_ajax_fbs_stockmind_get_supplier_products', [$this, 'handle_get_supplier_products']);
         add_action('wp_ajax_fbs_stockmind_deactivate_reminder', [$this, 'handle_deactivate_reminder']);
         add_action('wp_ajax_fbs_stockmind_activate_reminder', [$this, 'handle_activate_reminder']);
         add_action('wp_ajax_fbs_stockmind_delete_reminder', [$this, 'handle_delete_reminder']);
         add_action('wp_ajax_fbs_stockmind_refresh_predictions', [$this, 'handle_refresh_predictions']);
+        add_action('wp_ajax_fbs_stockmind_calculate_predictions', [$this, 'handle_calculate_predictions']);
         add_action('wp_ajax_fbs_stockmind_dismiss_notice', [$this, 'handle_dismiss_notice']);
         
         // Frontend AJAX actions
@@ -64,7 +65,9 @@ class Ajax_Handler
         $this->verify_nonce();
         $this->check_admin_permissions();
 
-        $prediction_id = absint($_POST['prediction_id'] ?? 0);
+        // Nonce verified above via verify_nonce(), now safely process POST data
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_nonce() method
+        $prediction_id = isset($_POST['prediction_id']) ? absint(wp_unslash($_POST['prediction_id'])) : 0;
         
         if (!$prediction_id) {
             wp_send_json_error(__('Invalid prediction ID.', 'fbs-stockmind'));
@@ -79,32 +82,6 @@ class Ajax_Handler
         }
     }
 
-    /**
-     * Handle create purchase draft
-     *
-     * @since 1.0.0
-     * @author Fazle Bari <fazlebarisn@gmail.com>
-     */
-    public function handle_create_purchase_draft()
-    {
-        $this->verify_nonce();
-        $this->check_admin_permissions();
-
-        $product_id = absint($_POST['product_id'] ?? 0);
-        
-        if (!$product_id) {
-            wp_send_json_error(__('Invalid product ID.', 'fbs-stockmind'));
-        }
-
-        $product = wc_get_product($product_id);
-        if (!$product) {
-            wp_send_json_error(__('Product not found.', 'fbs-stockmind'));
-        }
-
-        // Here you would integrate with your purchase order system
-        // For now, we'll just return success
-        wp_send_json_success(__('Purchase draft created successfully.', 'fbs-stockmind'));
-    }
 
     /**
      * Handle save supplier
@@ -117,22 +94,26 @@ class Ajax_Handler
         $this->verify_nonce();
         $this->check_admin_permissions();
 
+        // Nonce verified above via verify_nonce(), now safely process POST data
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_nonce() method
         $supplier_data = [
-            'name' => sanitize_text_field($_POST['name'] ?? ''),
-            'lead_time' => absint($_POST['lead_time'] ?? 7),
-            'email' => sanitize_email($_POST['email'] ?? ''),
-            'phone' => sanitize_text_field($_POST['phone'] ?? ''),
-            'address' => sanitize_textarea_field($_POST['address'] ?? ''),
-            'notes' => sanitize_textarea_field($_POST['notes'] ?? ''),
+            'name' => isset($_POST['name']) ? sanitize_text_field(wp_unslash($_POST['name'])) : '',
+            'lead_time' => isset($_POST['lead_time']) ? absint(wp_unslash($_POST['lead_time'])) : 7,
+            'email' => isset($_POST['email']) ? sanitize_email(wp_unslash($_POST['email'])) : '',
+            'phone' => isset($_POST['phone']) ? sanitize_text_field(wp_unslash($_POST['phone'])) : '',
+            'address' => isset($_POST['address']) ? sanitize_textarea_field(wp_unslash($_POST['address'])) : '',
+            'notes' => isset($_POST['notes']) ? sanitize_textarea_field(wp_unslash($_POST['notes'])) : '',
             'is_active' => isset($_POST['is_active']) ? 1 : 0,
         ];
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
 
         if (empty($supplier_data['name'])) {
             wp_send_json_error(__('Supplier name is required.', 'fbs-stockmind'));
         }
 
         $supplier_manager = \FBS_StockMind\Inc\Features\Supplier_Manager::get_instance();
-        $supplier_id = absint($_POST['supplier_id'] ?? 0);
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_nonce() method
+        $supplier_id = isset($_POST['supplier_id']) ? absint(wp_unslash($_POST['supplier_id'])) : 0;
 
         if ($supplier_id) {
             // Update existing supplier
@@ -144,7 +125,9 @@ class Ajax_Handler
         } else {
             // Create new supplier
             $new_supplier_id = $supplier_manager->create_supplier($supplier_data);
-            if ($new_supplier_id) {
+            if (is_wp_error($new_supplier_id)) {
+                wp_send_json_error($new_supplier_id->get_error_message());
+            } elseif ($new_supplier_id) {
                 wp_send_json_success(__('Supplier created successfully.', 'fbs-stockmind'));
             } else {
                 wp_send_json_error(__('Failed to create supplier.', 'fbs-stockmind'));
@@ -163,7 +146,8 @@ class Ajax_Handler
         $this->verify_nonce();
         $this->check_admin_permissions();
 
-        $supplier_id = absint($_POST['supplier_id'] ?? 0);
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_nonce() method
+        $supplier_id = isset($_POST['supplier_id']) ? absint(wp_unslash($_POST['supplier_id'])) : 0;
         
         if (!$supplier_id) {
             wp_send_json_error(__('Invalid supplier ID.', 'fbs-stockmind'));
@@ -189,7 +173,8 @@ class Ajax_Handler
         $this->verify_nonce();
         $this->check_admin_permissions();
 
-        $supplier_id = absint($_POST['supplier_id'] ?? 0);
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_nonce() method
+        $supplier_id = isset($_POST['supplier_id']) ? absint(wp_unslash($_POST['supplier_id'])) : 0;
         
         if (!$supplier_id) {
             wp_send_json_error(__('Invalid supplier ID.', 'fbs-stockmind'));
@@ -206,6 +191,46 @@ class Ajax_Handler
     }
 
     /**
+     * Handle get supplier products
+     *
+     * @since 1.0.0
+     * @author Fazle Bari <fazlebarisn@gmail.com>
+     */
+    public function handle_get_supplier_products()
+    {
+        $this->verify_nonce();
+        $this->check_admin_permissions();
+
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_nonce() method
+        $supplier_id = isset($_POST['supplier_id']) ? absint(wp_unslash($_POST['supplier_id'])) : 0;
+
+        if (!$supplier_id) {
+            wp_send_json_error(__('Invalid supplier ID.', 'fbs-stockmind'));
+        }
+
+        $supplier_manager = \FBS_StockMind\Inc\Features\Supplier_Manager::get_instance();
+        $supplier = $supplier_manager->get_supplier($supplier_id);
+        if (!$supplier) {
+            wp_send_json_error(__('Supplier not found.', 'fbs-stockmind'));
+        }
+
+        $posts = $supplier_manager->get_supplier_products($supplier_id);
+        $products = [];
+        foreach ($posts as $post) {
+            $products[] = [
+                'id' => $post->ID,
+                'title' => $post->post_title,
+                'edit_url' => admin_url('post.php?post=' . $post->ID . '&action=edit'),
+            ];
+        }
+
+        wp_send_json_success([
+            'supplier_name' => $supplier->name,
+            'products' => $products,
+        ]);
+    }
+
+    /**
      * Handle deactivate reminder
      *
      * @since 1.0.0
@@ -216,7 +241,8 @@ class Ajax_Handler
         $this->verify_nonce();
         $this->check_admin_permissions();
 
-        $reminder_id = absint($_POST['reminder_id'] ?? 0);
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_nonce() method
+        $reminder_id = isset($_POST['reminder_id']) ? absint(wp_unslash($_POST['reminder_id'])) : 0;
         
         if (!$reminder_id) {
             wp_send_json_error(__('Invalid reminder ID.', 'fbs-stockmind'));
@@ -242,7 +268,8 @@ class Ajax_Handler
         $this->verify_nonce();
         $this->check_admin_permissions();
 
-        $reminder_id = absint($_POST['reminder_id'] ?? 0);
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_nonce() method
+        $reminder_id = isset($_POST['reminder_id']) ? absint(wp_unslash($_POST['reminder_id'])) : 0;
         
         if (!$reminder_id) {
             wp_send_json_error(__('Invalid reminder ID.', 'fbs-stockmind'));
@@ -251,6 +278,7 @@ class Ajax_Handler
         global $wpdb;
         $reminders_table = fbs_stockmind_get_table_name('reminders');
         
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Necessary for updating reminder status, real-time operation
         $result = $wpdb->update(
             $reminders_table,
             ['is_active' => 1],
@@ -277,7 +305,8 @@ class Ajax_Handler
         $this->verify_nonce();
         $this->check_admin_permissions();
 
-        $reminder_id = absint($_POST['reminder_id'] ?? 0);
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_nonce() method
+        $reminder_id = isset($_POST['reminder_id']) ? absint(wp_unslash($_POST['reminder_id'])) : 0;
         
         if (!$reminder_id) {
             wp_send_json_error(__('Invalid reminder ID.', 'fbs-stockmind'));
@@ -304,9 +333,26 @@ class Ajax_Handler
         $this->check_admin_permissions();
 
         $predictor = \FBS_StockMind\Inc\Features\Predictor::get_instance();
-        $predictor->calculate_all_predictions();
+        $predictor->calculate_all_predictions(true);
         
         wp_send_json_success(__('Predictions refreshed successfully.', 'fbs-stockmind'));
+    }
+
+    /**
+     * Handle calculate predictions
+     *
+     * @since 1.0.0
+     * @author Fazle Bari <fazlebarisn@gmail.com>
+     */
+    public function handle_calculate_predictions()
+    {
+        $this->verify_nonce();
+        $this->check_admin_permissions();
+
+        $predictor = \FBS_StockMind\Inc\Features\Predictor::get_instance();
+        $predictor->calculate_all_predictions(true);
+        
+        wp_send_json_success(__('Predictions calculated successfully.', 'fbs-stockmind'));
     }
 
     /**
@@ -320,9 +366,11 @@ class Ajax_Handler
         $this->verify_nonce();
         $this->check_admin_permissions();
 
-        $notice_id = sanitize_text_field($_POST['notice_id'] ?? '');
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_nonce() method
+        $notice_id = isset($_POST['notice_id']) ? sanitize_text_field(wp_unslash($_POST['notice_id'])) : '';
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
         
-        if (!$notice_id) {
+        if (!$notice_id || 0 !== strpos($notice_id, 'fbs_stockmind_')) {
             wp_send_json_error(__('Invalid notice ID.', 'fbs-stockmind'));
         }
 
@@ -331,20 +379,22 @@ class Ajax_Handler
     }
 
     /**
-     * Handle set reminder (frontend)
+     * Handle set reminder (frontend thank-you page & [fbs_stockmind_reminder] shortcode)
      *
      * @since 1.0.0
-     * @author Fazle Bari <fazlebarisn@gmail.com>
+     * @author Fazle Bari <fazle@fbsfusion.com>
      */
     public function handle_set_reminder()
     {
         $this->verify_nonce();
 
-        $customer_email = sanitize_email($_POST['customer_email'] ?? '');
-        $product_id = absint($_POST['product_id'] ?? 0);
-        $order_id = absint($_POST['order_id'] ?? 0);
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_nonce() method
+        $customer_email = isset($_POST['customer_email']) ? sanitize_email(wp_unslash($_POST['customer_email'])) : '';
+        $product_id     = isset($_POST['product_id']) ? absint(wp_unslash($_POST['product_id'])) : 0;
+        $order_id       = isset($_POST['order_id']) ? absint(wp_unslash($_POST['order_id'])) : 0;
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
 
-        if (empty($customer_email) || !$product_id || !$order_id) {
+        if (empty($customer_email) || !fbs_stockmind_validate_product_id($product_id)) {
             wp_send_json_error(__('Invalid data provided.', 'fbs-stockmind'));
         }
 
@@ -369,8 +419,10 @@ class Ajax_Handler
      */
     private function verify_nonce()
     {
-        if (!wp_verify_nonce($_POST['nonce'] ?? '', 'fbs_stockmind_nonce')) {
-            wp_die(__('Security check failed.', 'fbs-stockmind'));
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce is verified, not sanitized
+        $nonce = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash($_POST['nonce'])) : '';
+        if (!wp_verify_nonce($nonce, 'fbs_stockmind_nonce')) {
+            wp_die(esc_html__('Security check failed.', 'fbs-stockmind'));
         }
     }
 
@@ -383,7 +435,7 @@ class Ajax_Handler
     private function check_admin_permissions()
     {
         if (!current_user_can('manage_woocommerce')) {
-            wp_die(__('Insufficient permissions.', 'fbs-stockmind'));
+            wp_die(esc_html__('Insufficient permissions.', 'fbs-stockmind'));
         }
     }
 }

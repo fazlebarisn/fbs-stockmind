@@ -80,7 +80,7 @@ class Supplier_Manager
             'show_in_rest' => false,
         ];
 
-        register_post_type('fbs_supplier', $args);
+        register_post_type( 'fbs_stock_supplier', $args );
     }
 
     /**
@@ -95,7 +95,7 @@ class Supplier_Manager
             'fbs_supplier_details',
             __('Supplier Details', 'fbs-stockmind'),
             [$this, 'render_supplier_meta_box'],
-            'fbs_supplier',
+            'fbs_stock_supplier',
             'normal',
             'high'
         );
@@ -142,13 +142,16 @@ class Supplier_Manager
         }
 
         // Check if this is the correct post type
-        if (get_post_type($post_id) !== 'fbs_supplier') {
+        if (get_post_type($post_id) !== 'fbs_stock_supplier') {
             return;
         }
 
         // Check nonce
-        if (!isset($_POST['fbs_supplier_meta_nonce']) || 
-            !wp_verify_nonce($_POST['fbs_supplier_meta_nonce'], 'fbs_supplier_meta')) {
+        if (!isset($_POST['fbs_supplier_meta_nonce'])) {
+            return;
+        }
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce is verified, not sanitized
+        if (!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['fbs_supplier_meta_nonce'])), 'fbs_supplier_meta')) {
             return;
         }
 
@@ -169,7 +172,8 @@ class Supplier_Manager
 
         foreach ($fields as $field => $sanitize_function) {
             if (isset($_POST[$field])) {
-                $value = call_user_func($sanitize_function, $_POST[$field]);
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Will be sanitized by sanitize_function
+                $value = call_user_func($sanitize_function, wp_unslash($_POST[$field]));
                 update_post_meta($post_id, $field, $value);
             }
         }
@@ -190,7 +194,7 @@ class Supplier_Manager
         global $wpdb;
 
         $post = get_post($post_id);
-        if (!$post || $post->post_type !== 'fbs_supplier') {
+        if (!$post || $post->post_type !== 'fbs_stock_supplier') {
             return;
         }
 
@@ -204,10 +208,12 @@ class Supplier_Manager
         $is_active = get_post_meta($post_id, '_fbs_supplier_is_active', true) ?: 1;
 
         // Check if supplier exists in table
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name is from trusted source, real-time check needed
         $existing = $wpdb->get_row($wpdb->prepare(
             "SELECT id FROM $suppliers_table WHERE id = %d",
             $post_id
         ));
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter
 
         $data = [
             'name' => $post->post_title,
@@ -222,6 +228,7 @@ class Supplier_Manager
 
         if ($existing) {
             // Update existing record
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Necessary for updating supplier data, real-time operation
             $wpdb->update(
                 $suppliers_table,
                 $data,
@@ -230,14 +237,16 @@ class Supplier_Manager
                 ['%d']
             );
         } else {
-            // Insert new record
+            // Insert new record (column order: name, lead_time, email, phone, address, notes, is_active, updated_at, id, created_at)
             $data['id'] = $post_id;
             $data['created_at'] = current_time('mysql');
+            $format = ['%s', '%d', '%s', '%s', '%s', '%s', '%d', '%s', '%d', '%s'];
             
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Necessary for inserting supplier data, real-time operation
             $wpdb->insert(
                 $suppliers_table,
                 $data,
-                ['%d', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%s', '%s']
+                $format
             );
         }
     }
@@ -258,11 +267,21 @@ class Supplier_Manager
         
         $where_clause = $active_only ? 'WHERE is_active = 1' : '';
         
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name and where clause are from trusted sources, supplier list needs real-time data
         $results = $wpdb->get_results(
             "SELECT * FROM $suppliers_table $where_clause ORDER BY name ASC"
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter
 
-        return $results;
+        // Allow pro to remove supplier limit (free version limited to 3)
+        $max_suppliers = apply_filters('fbs_stockmind_max_suppliers', 3);
+        
+        // If pro is active, max_suppliers will be -1 (unlimited)
+        if ($max_suppliers > 0 && count($results) > $max_suppliers) {
+            $results = array_slice($results, 0, $max_suppliers);
+        }
+
+        return apply_filters('fbs_stockmind_suppliers_list', $results, $active_only);
     }
 
     /**
@@ -279,12 +298,29 @@ class Supplier_Manager
 
         $suppliers_table = fbs_stockmind_get_table_name('suppliers');
         
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name is from trusted source, real-time supplier data needed
         $result = $wpdb->get_row($wpdb->prepare(
             "SELECT * FROM $suppliers_table WHERE id = %d",
             $supplier_id
         ));
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter
 
         return $result;
+    }
+
+    /**
+     * Get total number of suppliers (all, not limited by active status)
+     *
+     * @return int
+     * @since 1.0.0
+     * @author Fazle Bari <fazlebarisn@gmail.com>
+     */
+    public function get_suppliers_count()
+    {
+        global $wpdb;
+        $suppliers_table = fbs_stockmind_get_table_name('suppliers');
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name is from trusted source
+        return (int) $wpdb->get_var("SELECT COUNT(*) FROM $suppliers_table");
     }
 
     /**
@@ -297,17 +333,48 @@ class Supplier_Manager
      */
     public function create_supplier($data)
     {
+        // Check supplier limit - allow pro to override
+        $max_suppliers = apply_filters('fbs_stockmind_max_suppliers', 3);
+        
+        if ($max_suppliers > 0) {
+            $current_count = $this->get_suppliers_count();
+            if ($current_count >= $max_suppliers) {
+                return new \WP_Error(
+                    'supplier_limit_reached',
+                    sprintf(
+                        /* translators: %d: Maximum number of suppliers */
+                        __('Maximum %d suppliers allowed.', 'fbs-stockmind'),
+                        $max_suppliers
+                    )
+                );
+            }
+        }
+        
+        // Allow pro to modify supplier data before creation
+        $data = apply_filters('fbs_stockmind_before_create_supplier', $data);
+        
+        // Ensure post type is registered (e.g. when called early in AJAX)
+        if (!post_type_exists('fbs_stock_supplier')) {
+            $this->register_supplier_post_type();
+        }
+        
+        $post_content = sanitize_textarea_field($data['notes'] ?? '');
         $post_data = [
             'post_title' => sanitize_text_field($data['name']),
-            'post_content' => sanitize_textarea_field($data['notes'] ?? ''),
+            'post_content' => $post_content !== '' ? $post_content : ' ',
             'post_status' => 'publish',
-            'post_type' => 'fbs_supplier',
+            'post_type' => 'fbs_stock_supplier',
         ];
 
-        $post_id = wp_insert_post($post_data);
+        $post_id = wp_insert_post($post_data, true);
         
         if (is_wp_error($post_id)) {
-            return false;
+            return $post_id;
+        }
+        if ($post_id === 0) {
+            global $wpdb;
+            $db_error = $wpdb->last_error ? $wpdb->last_error : __('Database or post insert failed.', 'fbs-stockmind');
+            return new \WP_Error('insert_failed', $db_error);
         }
 
         // Save meta fields
@@ -386,6 +453,7 @@ class Supplier_Manager
         // Delete from custom table
         global $wpdb;
         $suppliers_table = fbs_stockmind_get_table_name('suppliers');
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Necessary for deleting supplier, real-time operation
         $wpdb->delete($suppliers_table, ['id' => $supplier_id], ['%d']);
 
         // Delete post
@@ -405,9 +473,10 @@ class Supplier_Manager
         $products = get_posts([
             'post_type' => 'product',
             'post_status' => 'publish',
+            // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Necessary for finding products by supplier, meta_query is required for supplier filtering
             'meta_query' => [
                 [
-                    'key' => '_fbs_stockmind_supplier_id',
+                    'key' => '_fbs_stock_supplier_id',
                     'value' => $supplier_id,
                     'compare' => '=',
                 ],

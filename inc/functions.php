@@ -114,14 +114,20 @@ function fbs_stockmind_get_product_stock($product_id)
         $total_stock = 0;
         foreach ($product->get_children() as $variation_id) {
             $variation = wc_get_product($variation_id);
-            if ($variation && $variation->managing_stock()) {
-                $total_stock += $variation->get_stock_quantity();
+            if ($variation) {
+                // For variable products, get stock quantity regardless of managing_stock
+                $stock_qty = $variation->get_stock_quantity();
+                if ($stock_qty !== null) {
+                    $total_stock += $stock_qty;
+                }
             }
         }
         return $total_stock;
     }
     
-    return $product->managing_stock() ? $product->get_stock_quantity() : 0;
+    // For simple products, get stock quantity regardless of managing_stock
+    $stock_qty = $product->get_stock_quantity();
+    return $stock_qty !== null ? $stock_qty : 0;
 }
 
 /**
@@ -161,7 +167,7 @@ function fbs_stockmind_set_product_replenishable($product_id, $replenishable = t
  */
 function fbs_stockmind_get_product_supplier($product_id)
 {
-    $supplier_id = get_post_meta($product_id, '_fbs_stockmind_supplier_id', true);
+    $supplier_id = get_post_meta($product_id, '_fbs_stock_supplier_id', true);
     return $supplier_id ? absint($supplier_id) : false;
 }
 
@@ -176,7 +182,7 @@ function fbs_stockmind_get_product_supplier($product_id)
  */
 function fbs_stockmind_set_product_supplier($product_id, $supplier_id)
 {
-    return update_post_meta($product_id, '_fbs_stockmind_supplier_id', absint($supplier_id));
+    return update_post_meta($product_id, '_fbs_stock_supplier_id', absint($supplier_id));
 }
 
 /**
@@ -215,7 +221,18 @@ function fbs_stockmind_time_ago($date)
 }
 
 /**
- * Log debug message
+ * Trigger database migration for existing installations
+ *
+ * @since 1.0.0
+ * @author Fazle Bari <fazlebarisn@gmail.com>
+ */
+function fbs_stockmind_trigger_migration()
+{
+    \FBS_StockMind\Inc\Activate::trigger_migration();
+}
+
+/**
+ * Log debug message (no-op in production; kept for API compatibility)
  *
  * @param string $message The debug message
  * @param string $level   The log level
@@ -224,7 +241,127 @@ function fbs_stockmind_time_ago($date)
  */
 function fbs_stockmind_log($message, $level = 'info')
 {
-    if (defined('WP_DEBUG') && WP_DEBUG) {
-        error_log('[FBS StockMind] ' . $level . ': ' . $message);
+    // No-op: debug logging disabled.
+}
+
+/**
+ * Check if product has stock tracking enabled
+ *
+ * @param WC_Product|int $product The product object or product ID
+ * @return bool
+ * @since 1.0.0
+ * @author Fazle Bari <fazlebarisn@gmail.com>
+ */
+function fbs_stockmind_is_product_stock_tracked($product)
+{
+    // If product ID is passed, get the product object
+    if (is_numeric($product)) {
+        $product = wc_get_product($product);
     }
+    
+    if (!$product) {
+        return false;
+    }
+
+    // For simple products, check if stock management is enabled
+    if ($product->is_type('simple')) {
+        return $product->managing_stock();
+    }
+
+    // For variable products, check if any variation has stock management enabled
+    if ($product->is_type('variable')) {
+        $variations = $product->get_children();
+        foreach ($variations as $variation_id) {
+            $variation = wc_get_product($variation_id);
+            if ($variation && $variation->managing_stock()) {
+                return true; // At least one variation has stock tracking
+            }
+        }
+        return false; // No variations have stock tracking
+    }
+
+    // For other product types, check if stock management is enabled
+    return $product->managing_stock();
+}
+
+/**
+ * Build a tracked FBS Fusion URL with clean UTM parameters.
+ *
+ * @param string $path     Relative path on fbsfusion.com (e.g. 'plugins/', 'hire-us/', 'speed-security/').
+ * @param string $campaign UTM campaign slug (e.g. 'pro-upgrade', 'agency-services').
+ * @param string $content  UTM content placement identifier.
+ * @param string $anchor   Optional URL hash fragment without '#'.
+ * @return string
+ * @since 1.3.0
+ */
+function fbs_stockmind_utm_url($path = 'plugins/', $campaign = 'pro-upgrade', $content = 'dashboard', $anchor = '')
+{
+    $clean_path = ltrim((string) $path, '/');
+    $base_url   = 'https://fbsfusion.com/' . $clean_path;
+
+    $url = add_query_arg(
+        [
+            'utm_source'   => 'fbs-stockmind',
+            'utm_medium'   => 'wp-admin',
+            'utm_campaign' => sanitize_key($campaign),
+            'utm_content'  => sanitize_key($content),
+        ],
+        $base_url
+    );
+
+    if (!empty($anchor)) {
+        $url .= '#' . ltrim(sanitize_text_field($anchor), '#');
+    }
+
+    return $url;
+}
+
+/**
+ * Check whether FBS StockMind Pro is installed and active.
+ *
+ * @return bool
+ * @since 1.3.0
+ */
+function fbs_stockmind_is_pro_active()
+{
+    if (function_exists('fbs_stockmind_pro_is_license_active')) {
+        return fbs_stockmind_pro_is_license_active();
+    }
+
+    if (defined('FBS_STOCKMIND_PRO_VERSION')) {
+        return true;
+    }
+
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+    $active_plugins = (array) apply_filters('active_plugins', get_option('active_plugins', []));
+    if (is_multisite()) {
+        $network_plugins = array_keys((array) get_site_option('active_sitewide_plugins', []));
+        $active_plugins  = array_merge($active_plugins, $network_plugins);
+    }
+
+    return in_array('fbs-stockmind-pro/fbs-stockmind-pro.php', $active_plugins, true);
+}
+
+/**
+ * Get HPOS-compatible WooCommerce order edit URL in wp-admin.
+ *
+ * @param int $order_id WooCommerce order ID.
+ * @return string
+ * @since 1.3.0
+ */
+function fbs_stockmind_get_order_edit_url($order_id)
+{
+    $order_id = absint($order_id);
+    if ($order_id <= 0) {
+        return '';
+    }
+
+    if (function_exists('wc_get_order')) {
+        $order = wc_get_order($order_id);
+        if ($order && method_exists($order, 'get_edit_order_url')) {
+            return (string) $order->get_edit_order_url();
+        }
+    }
+
+    return admin_url('post.php?post=' . $order_id . '&action=edit');
 }

@@ -37,7 +37,6 @@ class Notification_System
     protected function setup_hooks()
     {
         add_action('admin_notices', [$this, 'show_admin_notices']);
-        add_action('wp_ajax_fbs_stockmind_dismiss_notice', [$this, 'dismiss_admin_notice']);
     }
 
     /**
@@ -75,19 +74,23 @@ class Notification_System
         $predictions_table = fbs_stockmind_get_table_name('predictions');
         $alert_window = fbs_stockmind_get_option('alert_window', 14);
         
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name is from trusted source, notification count needs real-time data
         $urgent_count = $wpdb->get_var($wpdb->prepare(
             "SELECT COUNT(*) FROM $predictions_table p
              LEFT JOIN {$wpdb->posts} pr ON p.product_id = pr.ID
-             WHERE p.is_dismissed = 0 
-             AND pr.post_status = 'publish'
-             AND pr.post_type = 'product'
+             WHERE p.is_dismissed = %d 
+             AND pr.post_status = %s
+             AND pr.post_type = %s
              AND p.predicted_runout_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)",
+            0, 'publish', 'product'
         ));
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter
 
         if ($urgent_count > 0) {
             $this->display_notice(
                 'warning',
                 sprintf(
+                    /* translators: %d: Number of products */
                     __('⚠️ %d products are predicted to run out of stock within 7 days!', 'fbs-stockmind'),
                     $urgent_count
                 ),
@@ -108,6 +111,7 @@ class Notification_System
         // Check if suppliers are set up
         global $wpdb;
         $suppliers_table = fbs_stockmind_get_table_name('suppliers');
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name is from trusted source, notification count needs real-time data
         $supplier_count = $wpdb->get_var("SELECT COUNT(*) FROM $suppliers_table WHERE is_active = 1");
 
         if ($supplier_count == 0) {
@@ -150,9 +154,8 @@ class Notification_System
         }
 
         $class = 'notice notice-' . $type . ' is-dismissible fbs-stockmind-notice';
-        $data_attr = 'data-notice-id="' . esc_attr($notice_id) . '"';
         
-        echo '<div class="' . esc_attr($class) . '" ' . $data_attr . '>';
+        echo '<div class="' . esc_attr($class) . '" data-notice-id="' . esc_attr($notice_id) . '">';
         echo '<p>' . wp_kses_post($message) . '</p>';
         
         if ($url && $button) {
@@ -171,10 +174,19 @@ class Notification_System
     public function dismiss_admin_notice()
     {
         if (!current_user_can('manage_woocommerce')) {
-            wp_die(__('Insufficient permissions.', 'fbs-stockmind'));
+            wp_die(esc_html__('Insufficient permissions.', 'fbs-stockmind'));
         }
 
-        $notice_id = sanitize_text_field($_POST['notice_id'] ?? '');
+        // Verify nonce
+        if (!isset($_POST['nonce'])) {
+            wp_die(esc_html__('Security check failed.', 'fbs-stockmind'));
+        }
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce is verified, not sanitized
+        if (!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'fbs_stockmind_nonce')) {
+            wp_die(esc_html__('Security check failed.', 'fbs-stockmind'));
+        }
+
+        $notice_id = isset($_POST['notice_id']) ? sanitize_text_field(wp_unslash($_POST['notice_id'])) : '';
         
         if (!$notice_id) {
             wp_send_json_error(__('Invalid notice ID.', 'fbs-stockmind'));
@@ -190,14 +202,21 @@ class Notification_System
      * @param string $subject Email subject
      * @param string $message Email message
      * @param string $type    Notification type
+     * @param string $to      Optional recipient (defaults to the site admin email). Since 1.4.0.
      * @since 1.0.0
      * @author Fazle Bari <fazlebarisn@gmail.com>
      */
-    public function send_admin_notification($subject, $message, $type = 'info')
+    public function send_admin_notification($subject, $message, $type = 'info', $to = '')
     {
-        $admin_email = get_option('admin_email');
-        $from_name = fbs_stockmind_get_option('email_from_name', get_bloginfo('name'));
-        $from_email = fbs_stockmind_get_option('email_from_address', $admin_email);
+        $admin_email = sanitize_email((string) get_option('admin_email'));
+        $raw_name    = (string) fbs_stockmind_get_option('email_from_name', get_bloginfo('name'));
+        $from_name   = trim(preg_replace('/[\r\n<>"]+/', '', wp_strip_all_tags($raw_name)));
+        if ('' === $from_name) {
+            $from_name = trim(preg_replace('/[\r\n<>"]+/', '', wp_strip_all_tags(get_bloginfo('name'))));
+        }
+
+        $raw_email  = sanitize_email((string) fbs_stockmind_get_option('email_from_address', $admin_email));
+        $from_email = is_email($raw_email) ? $raw_email : $admin_email;
         
         $headers = [
             'Content-Type: text/html; charset=UTF-8',
@@ -205,12 +224,26 @@ class Notification_System
         ];
 
         $email_message = $this->get_email_template($subject, $message, $type);
+
+        $recipients = [];
+        foreach (array_map('trim', explode(',', (string) $to)) as $candidate) {
+            $candidate = sanitize_email($candidate);
+            if (is_email($candidate)) {
+                $recipients[] = $candidate;
+            }
+        }
+        if (empty($recipients)) {
+            $recipients = [$admin_email];
+        }
         
-        return wp_mail($admin_email, $subject, $email_message, $headers);
+        return wp_mail($recipients, $subject, $email_message, $headers);
     }
 
     /**
      * Get email template
+     *
+     * Uses inline styles only (no style tag) for email client compatibility
+     * and to comply with WordPress.org plugin guidelines on script/style output.
      *
      * @param string $subject Email subject
      * @param string $message Email message
@@ -228,7 +261,12 @@ class Notification_System
             'info' => '#17a2b8',
         ];
         
-        $color = $type_colors[$type] ?? '#17a2b8';
+        $header_color = $type_colors[ $type ] ?? '#17a2b8';
+        $header_style = 'background-color:' . esc_attr( $header_color ) . ';color:white;padding:30px;text-align:center;margin:0;';
+        $body_style   = 'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen,Ubuntu,Cantarell,sans-serif;line-height:1.6;color:#333;max-width:600px;margin:0 auto;padding:20px;background-color:#f8f9fa;';
+        $container_style = 'background-color:#ffffff;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.1);overflow:hidden;';
+        $body_block_style = 'padding:30px;';
+        $footer_style = 'background-color:#f8f9fa;padding:20px;text-align:center;color:#6c757d;font-size:14px;';
         
         ob_start();
         ?>
@@ -237,59 +275,21 @@ class Notification_System
         <head>
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title><?php echo esc_html($subject); ?></title>
-            <style>
-                body {
-                    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-                    line-height: 1.6;
-                    color: #333;
-                    max-width: 600px;
-                    margin: 0 auto;
-                    padding: 20px;
-                    background-color: #f8f9fa;
-                }
-                .email-container {
-                    background-color: #ffffff;
-                    border-radius: 8px;
-                    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-                    overflow: hidden;
-                }
-                .email-header {
-                    background-color: <?php echo esc_attr($color); ?>;
-                    color: white;
-                    padding: 30px;
-                    text-align: center;
-                }
-                .email-header h1 {
-                    margin: 0;
-                    font-size: 24px;
-                    font-weight: 600;
-                }
-                .email-body {
-                    padding: 30px;
-                }
-                .email-footer {
-                    background-color: #f8f9fa;
-                    padding: 20px;
-                    text-align: center;
-                    color: #6c757d;
-                    font-size: 14px;
-                }
-            </style>
+            <title><?php echo esc_html( $subject ); ?></title>
         </head>
-        <body>
-            <div class="email-container">
-                <div class="email-header">
-                    <h1>🧠 <?php echo esc_html(get_bloginfo('name')); ?> - StockMind</h1>
+        <body style="<?php echo esc_attr( $body_style ); ?>">
+            <div style="<?php echo esc_attr( $container_style ); ?>">
+                <div style="<?php echo esc_attr( $header_style ); ?>">
+                    <h1 style="margin:0;font-size:24px;font-weight:600;">🧠 <?php echo esc_html( get_bloginfo( 'name' ) ); ?> - StockMind</h1>
                 </div>
                 
-                <div class="email-body">
-                    <h2><?php echo esc_html($subject); ?></h2>
-                    <div><?php echo wp_kses_post($message); ?></div>
+                <div style="<?php echo esc_attr( $body_block_style ); ?>">
+                    <h2><?php echo esc_html( $subject ); ?></h2>
+                    <div><?php echo wp_kses_post( $message ); ?></div>
                 </div>
                 
-                <div class="email-footer">
-                    <p><?php esc_html_e('This is an automated notification from StockMind.', 'fbs-stockmind'); ?></p>
+                <div style="<?php echo esc_attr( $footer_style ); ?>">
+                    <p><?php esc_html_e( 'This is an automated notification from StockMind.', 'fbs-stockmind' ); ?></p>
                 </div>
             </div>
         </body>

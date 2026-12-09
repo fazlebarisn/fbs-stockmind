@@ -54,12 +54,19 @@ class Assets
             return;
         }
 
+        $admin_css_ver = file_exists(FBS_STOCKMIND_DIR_PATH . '/assets/css/admin.css')
+            ? FBS_STOCKMIND_VERSION . '.' . filemtime(FBS_STOCKMIND_DIR_PATH . '/assets/css/admin.css')
+            : FBS_STOCKMIND_VERSION;
+        $admin_js_ver = file_exists(FBS_STOCKMIND_DIR_PATH . '/assets/js/admin.js')
+            ? FBS_STOCKMIND_VERSION . '.' . filemtime(FBS_STOCKMIND_DIR_PATH . '/assets/js/admin.js')
+            : FBS_STOCKMIND_VERSION;
+
         // Enqueue CSS
         wp_enqueue_style(
             'fbs-stockmind-admin',
             FBS_STOCKMIND_URL . '/assets/css/admin.css',
             [],
-            FBS_STOCKMIND_VERSION
+            $admin_css_ver
         );
 
         // Enqueue JavaScript
@@ -67,7 +74,7 @@ class Assets
             'fbs-stockmind-admin',
             FBS_STOCKMIND_URL . '/assets/js/admin.js',
             ['jquery'],
-            FBS_STOCKMIND_VERSION,
+            $admin_js_ver,
             true
         );
 
@@ -94,21 +101,15 @@ class Assets
      */
     public function enqueue_frontend_assets()
     {
-        // Only load on WooCommerce pages
-        if (!is_woocommerce() && !is_cart() && !is_checkout() && !is_account_page()) {
-            return;
-        }
-
-        // Enqueue CSS
-        wp_enqueue_style(
+        // Register CSS & JS unconditionally so [fbs_stockmind_reminder] shortcode can enqueue on any page
+        wp_register_style(
             'fbs-stockmind-frontend',
             FBS_STOCKMIND_URL . '/assets/css/frontend.css',
             [],
             FBS_STOCKMIND_VERSION
         );
 
-        // Enqueue JavaScript
-        wp_enqueue_script(
+        wp_register_script(
             'fbs-stockmind-frontend',
             FBS_STOCKMIND_URL . '/assets/js/frontend.js',
             ['jquery'],
@@ -116,7 +117,6 @@ class Assets
             true
         );
 
-        // Localize script for AJAX
         wp_localize_script('fbs-stockmind-frontend', 'fbsStockMind', [
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('fbs_stockmind_nonce'),
@@ -124,7 +124,22 @@ class Assets
                 'loading' => __('Loading...', 'fbs-stockmind'),
                 'error' => __('An error occurred. Please try again.', 'fbs-stockmind'),
                 'success' => __('Reminder set successfully!', 'fbs-stockmind'),
+                'setting' => __('Setting...', 'fbs-stockmind'),
+                'reminderSet' => __('Reminder Set!', 'fbs-stockmind'),
+                'enableReminder' => __('Enable Reminder', 'fbs-stockmind'),
+                'alreadyExists' => __('Reminder already exists.', 'fbs-stockmind'),
+                'alreadySet' => __('Already Set', 'fbs-stockmind'),
+                'waitlistJoining' => __('Adding you...', 'fbs-stockmind'),
+                'waitlistJoined' => __('You\'re on the list!', 'fbs-stockmind'),
+                'waitlistInvalidEmail' => __('Please enter a valid email address.', 'fbs-stockmind'),
+                'waitlistNotify' => __('Notify me', 'fbs-stockmind'),
             ],
         ]);
+
+        // Automatically enqueue on WooCommerce pages
+        if (function_exists('is_woocommerce') && (is_woocommerce() || is_cart() || is_checkout() || is_account_page())) {
+            wp_enqueue_style('fbs-stockmind-frontend');
+            wp_enqueue_script('fbs-stockmind-frontend');
+        }
     }
 }

@@ -1,20 +1,23 @@
 <?php
 /**
- * Plugin Name:       FBS StockMind
- * Description:       Premium WooCommerce plugin that provides predictive low-stock alerts for store owners and smart replenishment reminders for customers.
- * Requires at least: 6.4.2
+ * Plugin Name:       FBS StockMind – AI Inventory Management, Predictive Stock Alerts & Reorder Reminders for WooCommerce
+ * Plugin URI:        https://fbsfusion.com/plugins/
+ * Description:       AI inventory forecasting, predictive low-stock alerts, smart customer reorder reminders, and an interactive AI Assistant for WooCommerce.
+ * Version:           1.4.1
+ * Requires at least: 6.4
  * Requires PHP:      7.4
- * Version:           1.0.0
  * Author:            Fazle Bari
- * Author URI:        https://www.cansoft.com/
+ * Author URI:        https://fbsfusion.com/
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       fbs-stockmind
  * Domain Path:       /languages
  * Requires Plugins:  woocommerce
+ * WC requires at least: 6.0
+ * WC tested up to:   11.1.0
  *
  * @package           fbs-stockmind
- * @author            Fazle Bari <fazlebarisn@gmail.com>
+ * @author            Fazle Bari <fazle@fbsfusion.com>
  */
 
 defined('ABSPATH') or die('Nice Try!');
@@ -27,10 +30,25 @@ if (!defined('FBS_STOCKMIND_DIR_PATH')) {
 define('FBS_STOCKMIND_FILE', __FILE__);
 define('FBS_STOCKMIND_URL', plugins_url('', FBS_STOCKMIND_FILE));
 define('FBS_STOCKMIND_BASENAME', plugin_basename(__FILE__));
-define('FBS_STOCKMIND_VERSION', '1.0.0');
+define('FBS_STOCKMIND_VERSION', '1.4.1');
 
-// Check if WooCommerce is active
-if (!in_array('woocommerce/woocommerce.php', apply_filters('active_plugins', get_option('active_plugins')))) {
+// Declare compatibility with WooCommerce High-Performance Order Storage (HPOS) & Cart/Checkout Blocks
+add_action('before_woocommerce_init', function () {
+    if (class_exists(\Automattic\WooCommerce\Utilities\FeaturesUtil::class)) {
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility('custom_order_tables', FBS_STOCKMIND_FILE, true);
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility('cart_checkout_blocks', FBS_STOCKMIND_FILE, true);
+    }
+});
+
+// Check if WooCommerce is active (single-site and multisite network-activated)
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+$fbs_stockmind_active_plugins = (array) apply_filters('active_plugins', get_option('active_plugins', []));
+if (is_multisite()) {
+    $fbs_stockmind_network_plugins = array_keys((array) get_site_option('active_sitewide_plugins', []));
+    $fbs_stockmind_active_plugins  = array_merge($fbs_stockmind_active_plugins, $fbs_stockmind_network_plugins);
+}
+
+if (!in_array('woocommerce/woocommerce.php', $fbs_stockmind_active_plugins, true)) {
     add_action('admin_notices', 'fbs_stockmind_woocommerce_missing_notice');
     return;
 }
@@ -70,11 +88,11 @@ require_once FBS_STOCKMIND_DIR_PATH . '/inc/classes/features/class-supplier-mana
  * @since 1.0.0
  * @author Fazle Bari <fazlebarisn@gmail.com>
  */
-function activate_fbs_stockmind()
+function fbs_stockmind_activate()
 {
     FBS_StockMind\Inc\Activate::get_instance();
 }
-register_activation_hook(__FILE__, 'activate_fbs_stockmind');
+register_activation_hook(__FILE__, 'fbs_stockmind_activate');
 
 /**
  * Plugin deactivation hook
@@ -82,11 +100,11 @@ register_activation_hook(__FILE__, 'activate_fbs_stockmind');
  * @since 1.0.0
  * @author Fazle Bari <fazlebarisn@gmail.com>
  */
-function deactivate_fbs_stockmind()
+function fbs_stockmind_deactivate()
 {
     FBS_StockMind\Inc\Deactivate::get_instance();
 }
-register_deactivation_hook(__FILE__, 'deactivate_fbs_stockmind');
+register_deactivation_hook(__FILE__, 'fbs_stockmind_deactivate');
 
 /**
  * Initialize the plugin

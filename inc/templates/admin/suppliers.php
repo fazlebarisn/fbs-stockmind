@@ -10,6 +10,9 @@
 defined('ABSPATH') or die('Nice Try!');
 ?>
 
+<?php
+$fbs_stockmind_supplier_at_limit = ($max_suppliers > 0 && $supplier_count >= $max_suppliers);
+?>
 <div class="fbs-stockmind-suppliers">
     <!-- Header -->
     <div class="fbs-suppliers-header">
@@ -23,10 +26,27 @@ defined('ABSPATH') or die('Nice Try!');
             </p>
         </div>
         <div class="fbs-header-actions">
-            <button type="button" class="fbs-btn fbs-btn-primary" id="fbs-add-supplier">
-                <span class="fbs-btn-icon">➕</span>
-                <?php esc_html_e('Add New Supplier', 'fbs-stockmind'); ?>
-            </button>
+            <?php if ($fbs_stockmind_supplier_at_limit) : ?>
+                <span class="fbs-supplier-limit-notice" title="<?php esc_attr_e('Upgrade to FBS StockMind Pro for unlimited suppliers.', 'fbs-stockmind'); ?>">
+                    <?php
+                    printf(
+                        /* translators: %d: Maximum number of suppliers */
+                        esc_html__('Limit: %d suppliers (Free)', 'fbs-stockmind'),
+                        (int) $max_suppliers
+                    );
+                    ?>
+                    &nbsp;•&nbsp;
+                    <a href="<?php echo esc_url(fbs_stockmind_utm_url('plugins/', 'pro-upgrade', 'suppliers-limit', 'fbs-stockmind')); ?>" target="_blank" rel="noopener noreferrer" class="fbs-supplier-upgrade-link">
+                        <?php esc_html_e('Unlock Unlimited ↗', 'fbs-stockmind'); ?>
+                    </a>
+                </span>
+            <?php else : ?>
+                <button type="button" class="fbs-btn fbs-btn-primary" id="fbs-add-supplier">
+                    <span class="fbs-btn-icon">➕</span>
+                    <?php esc_html_e('Add New Supplier', 'fbs-stockmind'); ?>
+                </button>
+            <?php endif; ?>
+            <?php do_action('fbs_stockmind_supplier_header_actions'); ?>
         </div>
     </div>
 
@@ -37,19 +57,23 @@ defined('ABSPATH') or die('Nice Try!');
                 <div class="fbs-empty-icon">🏢</div>
                 <h3 class="fbs-empty-title"><?php esc_html_e('No Suppliers Found', 'fbs-stockmind'); ?></h3>
                 <p class="fbs-empty-text"><?php esc_html_e('Add your first supplier to start getting accurate stock predictions', 'fbs-stockmind'); ?></p>
-                <button type="button" class="fbs-btn fbs-btn-primary" id="fbs-add-first-supplier">
-                    <?php esc_html_e('Add Your First Supplier', 'fbs-stockmind'); ?>
-                </button>
+                <?php if (!$fbs_stockmind_supplier_at_limit) : ?>
+                    <button type="button" class="fbs-btn fbs-btn-primary" id="fbs-add-first-supplier">
+                        <?php esc_html_e('Add Your First Supplier', 'fbs-stockmind'); ?>
+                    </button>
+                <?php else : ?>
+                    <p class="fbs-supplier-limit-text"><?php esc_html_e('Maximum 3 suppliers in the free version. Upgrade to Pro for unlimited.', 'fbs-stockmind'); ?></p>
+                <?php endif; ?>
             </div>
         <?php else: ?>
             <div class="fbs-suppliers-grid">
-                <?php foreach ($suppliers as $supplier): ?>
-                    <div class="fbs-supplier-card" data-supplier-id="<?php echo esc_attr($supplier->id); ?>">
+                <?php foreach ($suppliers as $fbs_stockmind_supplier): ?>
+                    <div class="fbs-supplier-card" data-supplier-id="<?php echo esc_attr($fbs_stockmind_supplier->id); ?>">
                         <div class="fbs-supplier-header">
-                            <h3 class="fbs-supplier-name"><?php echo esc_html($supplier->name); ?></h3>
+                            <h3 class="fbs-supplier-name"><?php echo esc_html($fbs_stockmind_supplier->name); ?></h3>
                             <div class="fbs-supplier-status">
-                                <span class="fbs-status-badge fbs-status-<?php echo esc_attr($supplier->is_active ? 'active' : 'inactive'); ?>">
-                                    <?php echo esc_html($supplier->is_active ? __('Active', 'fbs-stockmind') : __('Inactive', 'fbs-stockmind')); ?>
+                                <span class="fbs-status-badge fbs-status-<?php echo esc_attr($fbs_stockmind_supplier->is_active ? 'active' : 'inactive'); ?>">
+                                    <?php echo esc_html($fbs_stockmind_supplier->is_active ? __('Active', 'fbs-stockmind') : __('Inactive', 'fbs-stockmind')); ?>
                                 </span>
                             </div>
                         </div>
@@ -58,50 +82,50 @@ defined('ABSPATH') or die('Nice Try!');
                             <div class="fbs-supplier-meta">
                                 <div class="fbs-meta-item">
                                     <span class="fbs-meta-label"><?php esc_html_e('Lead Time:', 'fbs-stockmind'); ?></span>
-                                    <span class="fbs-meta-value"><?php echo esc_html($supplier->lead_time); ?> <?php esc_html_e('days', 'fbs-stockmind'); ?></span>
+                                    <span class="fbs-meta-value"><?php echo esc_html($fbs_stockmind_supplier->lead_time); ?> <?php esc_html_e('days', 'fbs-stockmind'); ?></span>
                                 </div>
                                 
-                                <?php if ($supplier->email): ?>
+                                <?php if ($fbs_stockmind_supplier->email): ?>
                                     <div class="fbs-meta-item">
                                         <span class="fbs-meta-label"><?php esc_html_e('Email:', 'fbs-stockmind'); ?></span>
                                         <span class="fbs-meta-value">
-                                            <a href="mailto:<?php echo esc_attr($supplier->email); ?>">
-                                                <?php echo esc_html($supplier->email); ?>
+                                            <a href="mailto:<?php echo esc_attr($fbs_stockmind_supplier->email); ?>">
+                                                <?php echo esc_html($fbs_stockmind_supplier->email); ?>
                                             </a>
                                         </span>
                                     </div>
                                 <?php endif; ?>
                                 
-                                <?php if ($supplier->phone): ?>
+                                <?php if ($fbs_stockmind_supplier->phone): ?>
                                     <div class="fbs-meta-item">
                                         <span class="fbs-meta-label"><?php esc_html_e('Phone:', 'fbs-stockmind'); ?></span>
                                         <span class="fbs-meta-value">
-                                            <a href="tel:<?php echo esc_attr($supplier->phone); ?>">
-                                                <?php echo esc_html($supplier->phone); ?>
+                                            <a href="tel:<?php echo esc_attr($fbs_stockmind_supplier->phone); ?>">
+                                                <?php echo esc_html($fbs_stockmind_supplier->phone); ?>
                                             </a>
                                         </span>
                                     </div>
                                 <?php endif; ?>
                             </div>
                             
-                            <?php if ($supplier->notes): ?>
+                            <?php if ($fbs_stockmind_supplier->notes): ?>
                                 <div class="fbs-supplier-notes">
-                                    <p><?php echo esc_html(wp_trim_words($supplier->notes, 20)); ?></p>
+                                    <p><?php echo esc_html(wp_trim_words($fbs_stockmind_supplier->notes, 20)); ?></p>
                                 </div>
                             <?php endif; ?>
                         </div>
                         
                         <div class="fbs-supplier-actions">
                             <button type="button" class="fbs-btn fbs-btn-sm fbs-btn-primary fbs-edit-supplier" 
-                                    data-supplier-id="<?php echo esc_attr($supplier->id); ?>">
+                                    data-supplier-id="<?php echo esc_attr($fbs_stockmind_supplier->id); ?>">
                                 <?php esc_html_e('Edit', 'fbs-stockmind'); ?>
                             </button>
                             <button type="button" class="fbs-btn fbs-btn-sm fbs-btn-secondary fbs-view-products" 
-                                    data-supplier-id="<?php echo esc_attr($supplier->id); ?>">
+                                    data-supplier-id="<?php echo esc_attr($fbs_stockmind_supplier->id); ?>">
                                 <?php esc_html_e('View Products', 'fbs-stockmind'); ?>
                             </button>
                             <button type="button" class="fbs-btn fbs-btn-sm fbs-btn-danger fbs-delete-supplier" 
-                                    data-supplier-id="<?php echo esc_attr($supplier->id); ?>">
+                                    data-supplier-id="<?php echo esc_attr($fbs_stockmind_supplier->id); ?>">
                                 <?php esc_html_e('Delete', 'fbs-stockmind'); ?>
                             </button>
                         </div>
@@ -213,6 +237,27 @@ defined('ABSPATH') or die('Nice Try!');
             <button type="button" class="fbs-btn fbs-btn-primary" id="fbs-save-supplier">
                 <span class="fbs-btn-icon">💾</span>
                 <?php esc_html_e('Save Supplier', 'fbs-stockmind'); ?>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- View Products Modal -->
+<div id="fbs-supplier-products-modal" class="fbs-modal" style="display: none;">
+    <div class="fbs-modal-overlay"></div>
+    <div class="fbs-modal-content">
+        <div class="fbs-modal-header">
+            <h2 class="fbs-modal-title" id="fbs-supplier-products-modal-title">
+                <?php esc_html_e('Products', 'fbs-stockmind'); ?>
+            </h2>
+            <button type="button" class="fbs-modal-close">&times;</button>
+        </div>
+        <div class="fbs-modal-body" id="fbs-supplier-products-list">
+            <p class="fbs-loading"><?php esc_html_e('Loading...', 'fbs-stockmind'); ?></p>
+        </div>
+        <div class="fbs-modal-footer">
+            <button type="button" class="fbs-btn fbs-btn-secondary fbs-modal-close">
+                <?php esc_html_e('Close', 'fbs-stockmind'); ?>
             </button>
         </div>
     </div>
