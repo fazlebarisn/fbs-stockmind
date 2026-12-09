@@ -1,11 +1,12 @@
 # FBS StockMind — AI Inventory Forecasting & Customer Replenishment for WooCommerce
 
-**Version:** 1.4.0  
+**Version:** 1.4.1  
 **Author:** [Fazle Bari — FBS Fusion](https://fbsfusion.com/)  
 **WordPress.org:** [https://wordpress.org/plugins/fbs-stockmind/](https://wordpress.org/plugins/fbs-stockmind/)  
 **Pro Edition:** [https://fbsfusion.com/plugins/#fbs-stockmind](https://fbsfusion.com/plugins/#fbs-stockmind)  
+**Live Demo:** [https://demo.fbsfusion.com/stockmind-demo/](https://demo.fbsfusion.com/stockmind-demo/)  
 **Video Walkthrough:** [Watch on YouTube](https://www.youtube.com/watch?v=Dkc_0F_MUes)  
-**Requires WordPress:** 6.4+ | **Tested up to:** 7.1 | **Requires PHP:** 7.4+ | **WooCommerce:** 6.0 – 11.1 (HPOS Ready)
+**Requires WordPress:** 6.4+ | **Tested up to:** 7.2 | **Requires PHP:** 7.4+ | **WooCommerce:** 6.0 – 11.1 (HPOS Ready)
 
 FBS StockMind is an intelligent inventory forecasting and repeat-order automation plugin for WooCommerce built by **FBS Fusion**. It combines predictive stockout alerts, supplier lead-time tracking, customer replenishment reminders, and a live AI Inventory Assistant.
 
@@ -69,6 +70,7 @@ apply_filters( 'fbs_stockmind_reminder_email_content', $message, $reminder, $pro
 
 - **Engineering Studio:** [FBS Fusion](https://fbsfusion.com/)
 - **Plugin Suite & StockMind Pro:** [https://fbsfusion.com/plugins/](https://fbsfusion.com/plugins/)
+- **Interactive Live Demo Hub:** [https://demo.fbsfusion.com/](https://demo.fbsfusion.com/)
 - **WooCommerce Speed & Security Rescue:** [https://fbsfusion.com/speed-security/](https://fbsfusion.com/speed-security/)
 - **Contact:** `fazle@fbsfusion.com`
 

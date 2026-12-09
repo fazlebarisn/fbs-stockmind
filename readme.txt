@@ -2,9 +2,9 @@
 Contributors: fazlebari
 Tags: woocommerce, inventory management, stock alerts, back in stock, ai assistant
 Requires at least: 6.4
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ AI inventory forecasting, predictive low-stock alerts, smart customer reorder re
 
 [youtube https://www.youtube.com/watch?v=gonve22CE4I]
 
-**[📖 Official Documentation](https://fbsfusion.com/docs/fbs-stockmind/) | [🚀 Pro Features & Live Simulator](https://fbsfusion.com/plugins/fbs-stockmind/) | [🛠️ Engineering Support](https://fbsfusion.com/hire-us/)**
+**[🎮 Live Demo](https://demo.fbsfusion.com/stockmind-demo/) | [📖 Official Documentation](https://fbsfusion.com/docs/fbs-stockmind/) | [🚀 Pro Features & Live Simulator](https://fbsfusion.com/plugins/fbs-stockmind/) | [🛠️ Engineering Support](https://fbsfusion.com/hire-us/)**
 
 By analyzing real-time WooCommerce sales velocity (across both simple and variable products) alongside net refunds and supplier lead times, StockMind helps you restock best-sellers before they run out—while driving repeat purchases from existing customers.
 
@@ -39,7 +39,7 @@ By analyzing real-time WooCommerce sales velocity (across both simple and variab
 
 = Go Further with FBS StockMind Pro =
 
-Ready to automate your entire WooCommerce supply chain? Explore **[FBS StockMind Pro](https://fbsfusion.com/plugins/#fbs-stockmind)** to unlock:
+Ready to automate your entire WooCommerce supply chain? Try the **[interactive live demo](https://demo.fbsfusion.com/stockmind-demo/)** or explore **[FBS StockMind Pro](https://fbsfusion.com/plugins/#fbs-stockmind)** to unlock:
 
 * **Flexible 7–365 Day Sales Analysis Windows**: Account for seasonal demand spikes and long-term velocity trends.
 * **Customizable Prediction Confidence Thresholds**: Fine-tune confidence thresholds (10%–100%) for large catalogs.
@@ -56,6 +56,7 @@ Ready to automate your entire WooCommerce supply chain? Explore **[FBS StockMind
 * **[Product FAQ for WooCommerce](https://wordpress.org/plugins/product-faq-for-woocommerce/)** – AI-generated product FAQs, Google `FAQPage` JSON-LD schema, and interactive accordions ([Pro Edition](https://fbsfusion.com/product-faq-for-woocommerce/)).
 * **[FBS Secure Optimize](https://wordpress.org/plugins/fbs-secure-optimize/)** – All-in-one Core Web Vitals optimization, page caching, WAF firewall, and malware scanner.
 * **[FBS Activity Tracker](https://wordpress.org/plugins/fbs-activity-tracker/)** – Real-time WordPress & WooCommerce security and admin activity audit log.
+* **[FBS Fusion Live Demo Hub](https://demo.fbsfusion.com/)** – Test-drive all FBS Fusion Free & Pro plugins in an interactive sandbox.
 
 == External Services ==
 
@@ -123,6 +124,10 @@ Since 1.4.0, StockMind uses your WooCommerce low stock threshold (WooCommerce �
 
 == Changelog ==
 
+= 1.4.1 =
+* Compatibility: Verified compatibility and updated "Tested up to" header for WordPress 7.2.
+* Improvement: Added Interactive Live Demo links across the StockMind dashboard, settings, Our Plugins page, plugin row meta, and readmes.
+
 = 1.4.0 =
 * New: Back-in-stock waitlist. Adds a "Notify me when available" form to out-of-stock simple and variable products (guests welcome) and emails shoppers automatically when stock returns. Includes a new Waitlist admin page and the `[fbs_stockmind_waitlist]` shortcode.
 * New: Stockout email digest (daily or weekly) with a "Reorder by" date for every at-risk product, plus waitlist demand and dead-stock totals. Includes a "Send a test digest" button.
@@ -168,6 +173,9 @@ Since 1.4.0, StockMind uses your WooCommerce low stock threshold (WooCommerce �
 * Initial release on WordPress.org.
 
 == Upgrade Notice ==
+
+= 1.4.1 =
+Verified compatibility with WordPress 7.2 and added Interactive Live Demo links across the StockMind admin dashboard, settings, plugin row meta, and documentation.
 
 = 1.4.0 =
 New free features: back-in-stock waitlist, daily or weekly stockout email digest, Days of Stock column, dead-stock & overstock finder, and an inventory value KPI. The low stock count now follows WooCommerce thresholds.

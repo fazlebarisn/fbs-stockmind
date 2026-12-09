@@ -76,6 +76,9 @@ $fbs_stockmind_faq_pro_url = fbs_stockmind_utm_url('product-faq-for-woocommerce/
                 <p><?php esc_html_e('AI Inventory Forecasting & Repeat Order Engine for WooCommerce. Predict exact stockout dates, chat with your live inventory via AI, generate PDF/CSV Purchase Orders, and automate customer reorder reminders with coupons.', 'fbs-stockmind'); ?></p>
             </div>
             <div class="fbs-plugin-card-footer">
+                <a href="<?php echo esc_url('https://demo.fbsfusion.com/stockmind-demo/'); ?>" target="_blank" rel="noopener noreferrer" class="fbs-plugin-btn fbs-plugin-btn--outline">
+                    <?php esc_html_e('Live Demo ↗', 'fbs-stockmind'); ?>
+                </a>
                 <a href="<?php echo esc_url($fbs_stockmind_pro_url); ?>" target="_blank" rel="noopener noreferrer" class="fbs-plugin-btn btn-stockmind">
                     <?php esc_html_e('Explore StockMind Pro ↗', 'fbs-stockmind'); ?>
                 </a>
@@ -182,6 +185,9 @@ $fbs_stockmind_faq_pro_url = fbs_stockmind_utm_url('product-faq-for-woocommerce/
             <p><?php esc_html_e('FBS Fusion engineers high-concurrency WooCommerce stores, fixes slow TTFB & 502 Bad Gateway crashes under heavy traffic, eradicates hidden backdoors, and builds custom WordPress & Laravel plugins.', 'fbs-stockmind'); ?></p>
         </div>
         <div class="fbs-plugins-services-callout__actions">
+            <a href="<?php echo esc_url('https://demo.fbsfusion.com/'); ?>" target="_blank" rel="noopener noreferrer" class="fbs-plugins-callout-btn fbs-plugins-callout-btn--glass">
+                <?php esc_html_e('Interactive Demo Hub ↗', 'fbs-stockmind'); ?>
+            </a>
             <a href="<?php echo esc_url($fbs_stockmind_speed_url); ?>" target="_blank" rel="noopener noreferrer" class="fbs-plugins-callout-btn fbs-plugins-callout-btn--emerald">
                 <?php esc_html_e('⚡ Speed & Security Services ↗', 'fbs-stockmind'); ?>
             </a>

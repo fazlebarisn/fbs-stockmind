@@ -69,7 +69,7 @@ class Menu
     }
 
     /**
-     * Add Support & WooCommerce Speed Audit links to plugin row meta.
+     * Add Live Demo, Support & WooCommerce Speed Audit links to plugin row meta.
      *
      * @param array<int, string> $links Existing row meta links.
      * @param string             $file  Plugin basename.
@@ -82,9 +82,11 @@ class Menu
             return $links;
         }
 
+        $demo_url    = 'https://demo.fbsfusion.com/stockmind-demo/';
         $support_url = fbs_stockmind_utm_url('hire-us/', 'plugin-support', 'plugin-row-meta');
         $audit_url   = fbs_stockmind_utm_url('speed-security/', 'agency-services', 'plugin-row-meta');
 
+        $links[] = '<a href="' . esc_url($demo_url) . '" target="_blank" rel="noopener noreferrer" style="color:#4f46e5;font-weight:600;">' . esc_html__('Live Demo', 'fbs-stockmind') . '</a>';
         $links[] = '<a href="' . esc_url($support_url) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Support & Custom Dev', 'fbs-stockmind') . '</a>';
         $links[] = '<a href="' . esc_url($audit_url) . '" target="_blank" rel="noopener noreferrer" style="color:#059669;font-weight:600;">' . esc_html__('⚡ Free WooCommerce Speed Audit', 'fbs-stockmind') . '</a>';
 

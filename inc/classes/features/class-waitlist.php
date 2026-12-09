@@ -47,7 +47,8 @@ class Waitlist
             return;
         }
 
-        add_action('woocommerce_single_product_summary', [$this, 'render_product_form'], 35);
+        // Priority 31: directly below WooCommerce's add-to-cart / out-of-stock notice (30) and above SKU/meta (40).
+        add_action('woocommerce_single_product_summary', [$this, 'render_product_form'], 31);
         add_shortcode('fbs_stockmind_waitlist', [$this, 'render_shortcode']);
 
         add_action('woocommerce_product_set_stock_status', [$this, 'on_stock_status_change'], 10, 2);
@@ -119,6 +120,29 @@ class Waitlist
     }
 
     /**
+     * Check whether a product (or any variation of a variable product) is effectively in stock.
+     *
+     * @param \WC_Product $product Product object.
+     * @return bool
+     */
+    private function is_effectively_in_stock($product)
+    {
+        $in_stock = $product->is_in_stock();
+
+        if ($product->is_type('variable') && $in_stock && method_exists($product, 'get_available_variations')) {
+            $available = $product->get_available_variations();
+            foreach ($available as $var) {
+                if (!empty($var['is_in_stock'])) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        return (bool) $in_stock;
+    }
+
+    /**
      * Build the form HTML.
      *
      * @param \WC_Product $product        Product object.
@@ -128,7 +152,7 @@ class Waitlist
     public function get_form_html($product, $from_shortcode = false)
     {
         $is_variable = $product->is_type('variable');
-        $in_stock    = $product->is_in_stock();
+        $in_stock    = $this->is_effectively_in_stock($product);
 
         // Simple/other products that are in stock (or on backorder) don't need a waitlist.
         if ($in_stock && !$is_variable) {
@@ -181,7 +205,7 @@ class Waitlist
         if (!$product || ($variation_id && $product->get_parent_id() !== $product_id)) {
             wp_send_json_error(__('Product not found.', 'fbs-stockmind'));
         }
-        if ($product->is_in_stock()) {
+        if ($this->is_effectively_in_stock($product)) {
             wp_send_json_error(__('Good news: this product is already in stock!', 'fbs-stockmind'));
         }
 

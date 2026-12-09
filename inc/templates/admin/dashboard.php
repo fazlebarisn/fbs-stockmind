@@ -305,6 +305,9 @@ defined('ABSPATH') or die('Nice Try!');
             <span><?php esc_html_e('Need sub-second WooCommerce Core Web Vitals, 502 Bad Gateway rescue, malware cleanup, or custom ERP/AI integrations?', 'fbs-stockmind'); ?></span>
         </div>
         <div class="fbs-studio-footer-card__links">
+            <a href="<?php echo esc_url('https://demo.fbsfusion.com/stockmind-demo/'); ?>" target="_blank" rel="noopener noreferrer" class="fbs-studio-pill">
+                🎮 <?php esc_html_e('Try Live Demo ↗', 'fbs-stockmind'); ?>
+            </a>
             <a href="<?php echo esc_url(fbs_stockmind_utm_url('plugins/', 'pro-upgrade', 'dashboard-footer-pro', 'fbs-stockmind')); ?>" target="_blank" rel="noopener noreferrer" class="fbs-studio-pill fbs-studio-pill--emerald">
                 🚀 <?php esc_html_e('Explore StockMind Pro ↗', 'fbs-stockmind'); ?>
             </a>

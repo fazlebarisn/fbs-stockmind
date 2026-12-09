@@ -3,7 +3,7 @@
  * Plugin Name:       FBS StockMind – AI Inventory Management, Predictive Stock Alerts & Reorder Reminders for WooCommerce
  * Plugin URI:        https://fbsfusion.com/plugins/
  * Description:       AI inventory forecasting, predictive low-stock alerts, smart customer reorder reminders, and an interactive AI Assistant for WooCommerce.
- * Version:           1.4.0
+ * Version:           1.4.1
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Fazle Bari
@@ -30,7 +30,7 @@ if (!defined('FBS_STOCKMIND_DIR_PATH')) {
 define('FBS_STOCKMIND_FILE', __FILE__);
 define('FBS_STOCKMIND_URL', plugins_url('', FBS_STOCKMIND_FILE));
 define('FBS_STOCKMIND_BASENAME', plugin_basename(__FILE__));
-define('FBS_STOCKMIND_VERSION', '1.4.0');
+define('FBS_STOCKMIND_VERSION', '1.4.1');
 
 // Declare compatibility with WooCommerce High-Performance Order Storage (HPOS) & Cart/Checkout Blocks
 add_action('before_woocommerce_init', function () {

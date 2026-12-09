@@ -569,7 +569,10 @@ defined('ABSPATH') or die('Nice Try!');
                                     <span>👑 <?php esc_html_e('Priority VIP Support', 'fbs-stockmind'); ?></span>
                                 </div>
                             </div>
-                            <div>
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                                <a href="<?php echo esc_url('https://demo.fbsfusion.com/stockmind-demo/'); ?>" target="_blank" rel="noopener noreferrer" class="fbs-btn" style="background: rgba(255,255,255,0.18); color: #ffffff; border: 1px solid rgba(255,255,255,0.45); font-weight: 700; font-size: 14px; padding: 13px 22px; border-radius: 8px; text-decoration: none; display: inline-block;">
+                                    <?php esc_html_e('Try Live Demo ↗', 'fbs-stockmind'); ?>
+                                </a>
                                 <a href="<?php echo esc_url(fbs_stockmind_utm_url('plugins/', 'pro-upgrade', 'settings-pro-hero', 'fbs-stockmind')); ?>" target="_blank" rel="noopener noreferrer" class="fbs-btn" style="background: #ffffff; color: #4338ca; font-weight: 800; font-size: 15px; padding: 14px 28px; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.2); text-decoration: none; display: inline-block;">
                                     <?php esc_html_e('Explore StockMind Pro ↗', 'fbs-stockmind'); ?>
                                 </a>
@@ -715,9 +718,14 @@ defined('ABSPATH') or die('Nice Try!');
                         <p style="margin: 0 0 16px 0; color: #64748b; font-size: 13px;">
                             <?php esc_html_e('Upgrade to StockMind Pro to take full control of your supply chain and increase customer lifetime value.', 'fbs-stockmind'); ?>
                         </p>
-                        <a href="<?php echo esc_url(fbs_stockmind_utm_url('plugins/', 'pro-upgrade', 'settings-pro-footer', 'fbs-stockmind')); ?>" target="_blank" rel="noopener noreferrer" class="fbs-btn fbs-btn-primary" style="font-size: 14px; padding: 12px 28px; text-decoration: none;">
-                            <?php esc_html_e('Explore StockMind Pro on FBSFusion.com ↗', 'fbs-stockmind'); ?>
-                        </a>
+                        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                            <a href="<?php echo esc_url('https://demo.fbsfusion.com/stockmind-demo/'); ?>" target="_blank" rel="noopener noreferrer" class="fbs-btn fbs-btn-secondary" style="font-size: 14px; padding: 12px 24px; text-decoration: none;">
+                                <?php esc_html_e('Try Live Demo ↗', 'fbs-stockmind'); ?>
+                            </a>
+                            <a href="<?php echo esc_url(fbs_stockmind_utm_url('plugins/', 'pro-upgrade', 'settings-pro-footer', 'fbs-stockmind')); ?>" target="_blank" rel="noopener noreferrer" class="fbs-btn fbs-btn-primary" style="font-size: 14px; padding: 12px 28px; text-decoration: none;">
+                                <?php esc_html_e('Explore StockMind Pro on FBSFusion.com ↗', 'fbs-stockmind'); ?>
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
