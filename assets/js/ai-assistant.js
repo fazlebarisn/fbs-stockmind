@@ -35,6 +35,12 @@ jQuery(document).ready(function($) {
             '<a href="$2" target="_blank" rel="noopener noreferrer" class="fbs-ai-inline-link">$1 ↗</a>'
         );
 
+        // Headings (# / ## / ### / ####)
+        safe = safe.replace(/^#{1,4}\s+(.+)$/gm, '<strong class="fbs-ai-heading" style="display:inline-block;margin-top:6px;font-size:1.05em;">$1</strong>');
+
+        // Inline code `sku-name`
+        safe = safe.replace(/`([^`]+)`/g, '<code class="fbs-ai-code" style="background:rgba(15,23,42,0.08);padding:1px 5px;border-radius:4px;font-size:0.9em;">$1</code>');
+
         // Bold **text**
         safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 
